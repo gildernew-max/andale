@@ -11,7 +11,7 @@ Kalesi, 2026-12-22. Inputs: Codex (gpt-5.6-luna, Dave's ChatGPT plan via Codex C
 4. **Voice.** $0 voice on iPhone means iOS dictation in and the browser's speech out. No pronunciation scoring is claimed.
 5. **CEFR estimate.** Coarse B1/B2 with a confidence label only. No false precision.
 6. **Engine availability.** Claude, the named code engine, is out until Dec 25. Per Dave's standing rule (if Claude is tight, switch and keep shipping), Phase 1 code goes to Codex CLI on the Mac now, with Claude reviewing on Dec 25.
-7. **App.jsx is ~9k lines.** Codex's build order refactors the monolith (storage migration, content extraction) first, estimated 30+ person-days. That is the wrong first move.
+7. **App.jsx is 12,247 lines.** Codex's build order refactors the monolith (storage migration, content extraction) first, estimated 30+ person-days. That is the wrong first move.
 
 ## Architecture (Codex's recommendation, adopted)
 Local-first PWA (React 19 + Vite, existing stack) with IndexedDB on the phone; small gateway on the Mac in front of Ollama (qwen3:14b tutor, qwen3:8b fast) over Tailscale's free plan, never exposed publicly and never on ports 3004-3006; FSRS-6 with default parameters; separate recognition, production and listening evidence; at most 3 correction cards per session; export/import JSON. Run cost $0/month.
