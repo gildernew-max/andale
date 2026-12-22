@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1500" viewBox="0 0 1200 1500" font-family="Helvetica, Arial, sans-serif">
+<rect width="1200" height="1500" fill="#FBF7F0"/>
+<rect width="1200" height="150" fill="#1F3A5F"/>
+<text x="60" y="78" font-size="52" font-weight="700" fill="#FBF7F0">ChatAmigo · Phase 1</text>
+<text x="60" y="122" font-size="24" fill="#F2C14E">Natural Bajío Spanish, 10–15 minutes a day, built for Dave. $0 to run.</text>
+<text x="60" y="210" font-size="30" font-weight="700" fill="#1F3A5F">The one loop we build first</text>
+<g font-size="22" font-weight="700" fill="#FFFFFF" text-anchor="middle">
+<rect x="60" y="240" width="200" height="110" rx="18" fill="#C8553D"/><text x="160" y="290">Talk</text><text x="160" y="320" font-size="17" font-weight="400">5-turn scene</text>
+<rect x="290" y="240" width="200" height="110" rx="18" fill="#E07A5F"/><text x="390" y="290">Fix</text><text x="390" y="320" font-size="17" font-weight="400">max 3 cards, after</text>
+<rect x="520" y="240" width="200" height="110" rx="18" fill="#3D7068"/><text x="620" y="290">Recall</text><text x="620" y="320" font-size="17" font-weight="400">use it again</text>
+<rect x="750" y="240" width="200" height="110" rx="18" fill="#2E5266"/><text x="850" y="290">Remember</text><text x="850" y="320" font-size="17" font-weight="400">Learning Brain</text>
+<rect x="980" y="240" width="160" height="110" rx="18" fill="#1F3A5F"/><text x="1060" y="290">Adapt</text><text x="1060" y="320" font-size="17" font-weight="400">next session</text>
+</g>
+<g fill="#1F3A5F" font-size="34"><text x="262" y="306">›</text><text x="492" y="306">›</text><text x="722" y="306">›</text><text x="952" y="306">›</text></g>
+<path d="M1060 360 C1060 420, 160 420, 160 362" stroke="#1F3A5F" stroke-width="3" fill="none" stroke-dasharray="8 6"/>
+<text x="610" y="438" font-size="18" fill="#1F3A5F" text-anchor="middle">every day it gets more personal</text>
+<text x="60" y="510" font-size="30" font-weight="700" fill="#1F3A5F">A day with ChatAmigo (one tap)</text>
+<g font-size="21" fill="#2B2B2B">
+<rect x="60" y="535" width="1080" height="62" rx="12" fill="#FFFFFF" stroke="#E5DCCB"/><text x="85" y="574"><tspan font-weight="700">2 min</tspan>  Warm-up: 5–8 phrases due for review (recognize, then say it)</text>
+<rect x="60" y="607" width="1080" height="62" rx="12" fill="#FFFFFF" stroke="#E5DCCB"/><text x="85" y="646"><tspan font-weight="700">6 min</tspan>  Conversación: a scene in San Miguel, speak or type, no interruptions</text>
+<rect x="60" y="679" width="1080" height="62" rx="12" fill="#FFFFFF" stroke="#E5DCCB"/><text x="85" y="718"><tspan font-weight="700">3 min</tspan>  Phrase Doctor: wrong · correct-but-unnatural · nice regional phrase</text>
+<rect x="60" y="751" width="1080" height="62" rx="12" fill="#FFFFFF" stroke="#E5DCCB"/><text x="85" y="790"><tspan font-weight="700">1 min</tspan>  Close: what improved, what comes back tomorrow</text>
+</g>
+<text x="60" y="880" font-size="30" font-weight="700" fill="#1F3A5F">How it runs for $0</text>
+<g font-size="20" fill="#2B2B2B" text-anchor="middle">
+<rect x="60" y="905" width="300" height="160" rx="18" fill="#FFFFFF" stroke="#1F3A5F" stroke-width="2"/>
+<text x="210" y="950" font-weight="700" font-size="24">iPhone app</text><text x="210" y="985">web app on home screen</text><text x="210" y="1015">your data stays on phone</text><text x="210" y="1045">iOS dictation for voice</text>
+<rect x="450" y="905" width="300" height="160" rx="18" fill="#FFFFFF" stroke="#1F3A5F" stroke-width="2"/>
+<text x="600" y="950" font-weight="700" font-size="24">Tailscale (free)</text><text x="600" y="985">private link, anywhere</text><text x="600" y="1015">nothing on the open web</text>
+<rect x="840" y="905" width="300" height="160" rx="18" fill="#FFFFFF" stroke="#1F3A5F" stroke-width="2"/>
+<text x="990" y="950" font-weight="700" font-size="24">M4 Max at home</text><text x="990" y="985">Ollama: qwen3 14b / 8b</text><text x="990" y="1015">small tutor gateway</text><text x="990" y="1045">local models, no API keys</text>
+</g>
+<g stroke="#1F3A5F" stroke-width="3"><line x1="362" y1="985" x2="448" y2="985"/><line x1="752" y1="985" x2="838" y2="985"/></g>
+<rect x="60" y="1085" width="1080" height="70" rx="12" fill="#F2C14E"/>
+<text x="85" y="1128" font-size="21" fill="#1F3A5F"><tspan font-weight="700">Mac asleep?</tspan> Reviews, Phrase Doctor and pre-written scenes still work. Live chat waits for the Mac.</text>
+<text x="60" y="1225" font-size="30" font-weight="700" fill="#1F3A5F">Reused from Ándale</text>
+<text x="60" y="1265" font-size="21" fill="#2B2B2B">Phrase Doctor + grader · Scene 1 mic engine · CDMX lease mission · B1–B2 content · tests</text>
+<text x="60" y="1300" font-size="21" fill="#2B2B2B">Dropped: XP, hearts, streaks, games, paywall.</text>
+<text x="60" y="1370" font-size="30" font-weight="700" fill="#1F3A5F">Not in Phase 1</text>
+<text x="60" y="1410" font-size="21" fill="#2B2B2B">Callejero · CineLingo · Historias · 80/20 drills. They plug into the same Learning Brain later.</text>
+<text x="60" y="1470" font-size="16" fill="#7A6F5C">Plan by Kalesi, Dec 22 2026. Architecture input: Codex (real output). Claude view after Dec 25; Gemini authenticity review after Dec 25.</text>
+</svg>
