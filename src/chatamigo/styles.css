@@ -1,0 +1,65 @@
+:root {
+  color: #243332;
+  background: #f5f1e9;
+  font-family: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* { box-sizing: border-box; }
+button, input { font: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+
+.chatamigo-app {
+  min-height: 100svh;
+  background: #f5f1e9;
+  padding: max(20px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom));
+}
+
+.chatamigo-shell { width: min(100%, 620px); margin: 0 auto; }
+.chatamigo-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 6px 0 28px; }
+.chatamigo-mark { color: #285c54; font-size: 17px; font-weight: 800; letter-spacing: -.02em; }
+.chatamigo-kicker { color: #667572; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+.chatamigo-main { display: grid; gap: 18px; }
+.chatamigo-card { border: 1px solid #d9d4ca; border-radius: 24px; background: #fffdf9; box-shadow: 0 8px 25px rgba(45, 55, 50, .06); padding: 24px; }
+.chatamigo-hero { padding: 28px 24px 26px; }
+.chatamigo-eyebrow { color: #8a6852; font-size: 12px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
+.chatamigo-title { margin: 9px 0 10px; color: #243332; font-size: clamp(2rem, 8vw, 3.25rem); line-height: 1.04; letter-spacing: -.055em; }
+.chatamigo-lede { max-width: 34rem; margin: 0; color: #53635f; font-size: 17px; line-height: 1.5; }
+.chatamigo-primary, .chatamigo-secondary, .chatamigo-back { min-height: 52px; border-radius: 16px; padding: 13px 18px; cursor: pointer; font-weight: 800; }
+.chatamigo-primary { border: 0; background: #285c54; color: #fffdf9; box-shadow: 0 4px 0 #1d443e; }
+.chatamigo-primary:active { transform: translateY(2px); box-shadow: 0 2px 0 #1d443e; }
+.chatamigo-secondary { border: 1px solid #b9c9c2; background: #edf4f0; color: #285c54; }
+.chatamigo-card > .chatamigo-secondary + .chatamigo-secondary { display: inline-flex; align-items: center; justify-content: center; margin: 10px 0 0 8px; }
+.chatamigo-back { border: 0; padding: 6px 0; background: transparent; color: #285c54; }
+.chatamigo-actions { display: grid; gap: 10px; margin-top: 24px; }
+.chatamigo-section-title { margin: 0; font-size: 20px; letter-spacing: -.025em; }
+.chatamigo-signals { display: grid; gap: 10px; margin: 16px 0 0; }
+.chatamigo-signal { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 13px 0; border-top: 1px solid #e8e3da; }
+.chatamigo-signal:first-child { border-top: 0; padding-top: 0; }
+.chatamigo-signal-label { color: #53635f; font-size: 15px; }
+.chatamigo-signal-value { color: #285c54; font-size: 15px; font-weight: 800; text-align: right; }
+.chatamigo-doctor-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 20px; }
+.chatamigo-doctor-title { margin: 5px 0 0; font-size: clamp(1.8rem, 8vw, 2.7rem); letter-spacing: -.05em; line-height: 1.05; }
+.chatamigo-phrase-label { color: #8a6852; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.chatamigo-phrase { margin: 8px 0 20px; color: #243332; font-size: clamp(1.35rem, 6vw, 2rem); font-weight: 750; line-height: 1.25; }
+.chatamigo-input { width: 100%; min-height: 58px; border: 1px solid #bdc8c3; border-radius: 15px; background: #fff; color: #243332; padding: 14px 15px; font-size: 17px; outline-color: #285c54; }
+.chatamigo-result { display: grid; gap: 10px; margin-top: 18px; border-radius: 16px; padding: 16px; }
+.chatamigo-result--wrong { background: #fbefec; color: #713f36; }
+.chatamigo-result--less-natural { background: #f8f1df; color: #745b31; }
+.chatamigo-result--natural { background: #eaf4ef; color: #285c54; }
+.chatamigo-result-title { font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
+.chatamigo-result-copy { margin: 0; font-size: 16px; line-height: 1.45; }
+.chatamigo-result-phrase { font-size: 19px; font-weight: 800; }
+.chatamigo-meta { color: #667572; font-size: 14px; line-height: 1.45; }
+.chatamigo-doctor-actions { display: grid; gap: 10px; margin-top: 18px; }
+.chatamigo-muted { color: #667572; font-size: 14px; line-height: 1.45; }
+
+@media (min-width: 520px) {
+  .chatamigo-actions, .chatamigo-doctor-actions { display: flex; align-items: center; }
+  .chatamigo-actions > *, .chatamigo-doctor-actions > * { flex: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
