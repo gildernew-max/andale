@@ -1,0 +1,126 @@
+export const CONVERSATION_SCENES = [
+  {
+    id: "sma-renta",
+    place: "San Miguel de Allende",
+    scene: "Estás buscando un departamento en San Miguel y preguntas por la renta, el depósito y las reglas de la casa.",
+    partnerRole: "La dueña del departamento, práctica pero amable",
+    objective: "Explicar qué buscas y negociar una condición con cortesía.",
+    opening: "Buenas tardes. ¿Qué tipo de lugar estás buscando?",
+    help: "Podrías decir: «Busco algo tranquilo, pero me gustaría saber si hay flexibilidad con el depósito».",
+    fallbackTurns: [
+      "¿Para cuándo lo necesitas y cuántas personas vivirían ahí?",
+      "Mira, el departamento está amueblado y queda cerca del centro. ¿Qué te parece importante además de la ubicación?",
+      "El depósito normalmente es de un mes, aunque podemos platicarlo si te quedas más tiempo.",
+      "Perfecto. Si me mandas tus referencias esta tarde, te confirmo mañana.",
+      "Va, entonces quedamos pendientes. Ojalá sí te funcione el lugar.",
+    ],
+    fallbackCards: [
+      { classification: "good-regional", learnerForm: "me gustaría saber", preferredForm: "me gustaría saber", register: "Polite conversational Mexican Spanish", why: "This is a natural, respectful way to ask for details." },
+      { classification: "less-natural", learnerForm: "el depósito de renta", preferredForm: "el depósito", register: "Conversational Mexican Spanish", why: "The shorter form is the usual choice once the rental context is clear." },
+    ],
+  },
+  {
+    id: "qro-trabajo",
+    place: "Querétaro",
+    scene: "Estás hablando con una colega en Querétaro sobre un cambio de trabajo y lo que realmente te conviene.",
+    partnerRole: "Una colega directa que conoce bien el mercado laboral local",
+    objective: "Comparar dos opciones y expresar una reserva sin sonar tajante.",
+    opening: "A ver, cuéntame: ¿qué te ofrecieron exactamente?",
+    help: "Podrías decir: «La oferta me interesa, aunque todavía me preocupa el horario».",
+    fallbackTurns: [
+      "¿Y qué sería lo que más cambiaría para ti con ese puesto?",
+      "Suena bien el sueldo, pero entiendo que el tiempo también pesa. ¿Qué te dice tu intuición?",
+      "A lo mejor podrías pedir unos días para pensarlo antes de contestar.",
+      "Sí, no tienes que decidir hoy si todavía te faltan datos.",
+      "Cuando hables con ellos, pregunta directamente por la flexibilidad y las expectativas.",
+    ],
+    fallbackCards: [
+      { classification: "good-regional", learnerForm: "a lo mejor", preferredForm: "a lo mejor", register: "Everyday Mexican Spanish", why: "This is a natural way to soften a possibility or suggestion." },
+      { classification: "less-natural", learnerForm: "hacer una decisión", preferredForm: "tomar una decisión", register: "Neutral adult Spanish", why: "Spanish normally collocates tomar with decisión." },
+    ],
+  },
+  {
+    id: "ajijic-vecino",
+    place: "Ajijic",
+    scene: "En Ajijic hablas con un vecino sobre el ruido de una obra y buscas una solución que funcione para ambos.",
+    partnerRole: "Un vecino mayor, orgulloso de su barrio y dispuesto a escuchar",
+    objective: "Describir una molestia y pedir un acuerdo concreto sin escalar el conflicto.",
+    opening: "¿Qué pasó? Te vi un poco preocupado esta mañana.",
+    help: "Podrías decir: «No quiero hacerla de problema; solo quería ver si podemos acordar un horario».",
+    fallbackTurns: [
+      "Ah, ya entiendo. La obra empieza temprano porque el albañil viene de lejos.",
+      "¿A qué hora te parece razonable que comiencen?",
+      "Podemos pedirles que no trabajen antes de las ocho, eso sí lo veo posible.",
+      "Gracias por hablarlo directamente. Así se arreglan mejor las cosas entre vecinos.",
+      "Te aviso en cuanto lo platique con ellos, ¿va?",
+    ],
+    fallbackCards: [
+      { classification: "good-regional", learnerForm: "hacerla de problema", preferredForm: "hacerla de problema", register: "Colloquial Mexican Spanish", why: "This colloquial phrase means making an issue bigger than necessary." },
+      { classification: "less-natural", learnerForm: "acordar un horario", preferredForm: "ponernos de acuerdo en un horario", register: "Natural conversational Spanish", why: "The longer phrase sounds more collaborative in a neighborly request." },
+    ],
+  },
+  {
+    id: "sma-salud",
+    place: "San Miguel de Allende",
+    scene: "En una clínica de San Miguel explicas un síntoma persistente y preguntas qué sigue después de la consulta.",
+    partnerRole: "La recepcionista de una clínica tranquila y eficiente",
+    objective: "Dar información clara y pedir instrucciones con calma.",
+    opening: "Buenos días. ¿Es tu primera consulta con la doctora?",
+    help: "Podrías decir: «Es la primera vez. El síntoma empezó hace una semana y no se me ha quitado».",
+    fallbackTurns: [
+      "Muy bien. ¿Traes tus datos y una lista de los medicamentos que tomas?",
+      "La doctora va un poco retrasada, pero te puede recibir en unos veinte minutos.",
+      "Si el síntoma empeora mientras esperas, avísame de inmediato, por favor.",
+      "Después de la consulta, pasa por aquí para confirmar si necesitas otra cita.",
+      "Gracias por tu paciencia. En un momento te llamamos.",
+    ],
+    fallbackCards: [
+      { classification: "good-regional", learnerForm: "no se me ha quitado", preferredForm: "no se me ha quitado", register: "Natural everyday Mexican Spanish", why: "This pronominal form is very natural for a symptom that persists." },
+      { classification: "wrong", learnerForm: "para la consulta", preferredForm: "a la consulta", register: "Neutral Spanish", why: "The preposition a marks attendance at an appointment here." },
+    ],
+  },
+  {
+    id: "qro-tramite",
+    place: "Querétaro",
+    scene: "En una oficina de Querétaro preguntas por un trámite y aclaras qué documento te falta.",
+    partnerRole: "Una funcionaria paciente, acostumbrada a preguntas concretas",
+    objective: "Pedir una aclaración y confirmar el siguiente paso sin perder la cortesía.",
+    opening: "Buenos días. ¿En qué te puedo ayudar?",
+    help: "Podrías decir: «Quisiera confirmar si con este comprobante es suficiente o si me falta otro documento».",
+    fallbackTurns: [
+      "Déjame revisar. Para este trámite sí necesitamos el original, no solo la copia.",
+      "Puedes traerlo mañana y conservar este folio para que no vuelvas a hacer la fila.",
+      "No hace falta sacar otra cita; nada más pasa por la ventanilla cuatro.",
+      "Si alguien te dice algo distinto, enséñale este número de referencia.",
+      "Con eso ya quedaría completo. Que tengas buen día.",
+    ],
+    fallbackCards: [
+      { classification: "less-natural", learnerForm: "obtener un documento", preferredForm: "conseguir un documento", register: "Everyday administrative Spanish", why: "Conseguir sounds more idiomatic for obtaining a document in this situation." },
+      { classification: "good-regional", learnerForm: "nada más", preferredForm: "nada más", register: "Common Mexican Spanish", why: "This is a natural Mexican way to mean just or simply." },
+    ],
+  },
+  {
+    id: "ajijic-cena",
+    place: "Ajijic",
+    scene: "En Ajijic invitas a una pareja amiga a cenar y resuelves un cambio de planes de última hora.",
+    partnerRole: "Tu amiga cercana, alegre pero ocupada",
+    objective: "Proponer otra opción y mantener un tono cálido aunque cambie el plan.",
+    opening: "¡Qué gusto escucharte! ¿Sigue en pie lo de cenar el viernes?",
+    help: "Podrías decir: «Sí, aunque si te parece podemos cambiarlo para el sábado sin problema».",
+    fallbackTurns: [
+      "El viernes se nos complicó porque llegan unos familiares de Guadalajara.",
+      "El sábado nos queda perfecto, ¿te late a las ocho?",
+      "Podemos cenar en el centro o preparar algo en la casa, como prefieras.",
+      "Va, entonces te mando la ubicación por mensaje más tarde.",
+      "Nos da mucho gusto verlos. Ahora sí, queda confirmado.",
+    ],
+    fallbackCards: [
+      { classification: "good-regional", learnerForm: "te late", preferredForm: "te late", register: "Informal Mexican Spanish", why: "This friendly Mexican expression means does that work for you?" },
+      { classification: "less-natural", learnerForm: "cambiarlo para el sábado", preferredForm: "pasarlo al sábado", register: "Natural conversational Spanish", why: "Pasarlo al sábado is a more idiomatic way to reschedule a plan." },
+    ],
+  },
+];
+
+export function getScene(sceneId) {
+  return CONVERSATION_SCENES.find((scene) => scene.id === sceneId) || CONVERSATION_SCENES[0];
+}

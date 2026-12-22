@@ -1,0 +1,66 @@
+import { describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import Conversation from "./Conversation.jsx";
+
+function makeRepository() {
+  return {
+    startSession: vi.fn(() => Promise.resolve()),
+    finishSession: vi.fn(() => Promise.resolve()),
+    recordVocabEvidence: vi.fn(() => Promise.resolve()),
+    recordMistake: vi.fn(() => Promise.resolve()),
+  };
+}
+
+async function sendFive(user) {
+  for (let index = 1; index <= 5; index += 1) {
+    await user.type(screen.getByTestId("chatamigo-learner-input"), `Mi respuesta ${index}`);
+    await user.click(screen.getByTestId("chatamigo-send"));
+    await waitFor(() => expect(screen.getByText(`Respuesta del socio ${index}`)).toBeTruthy());
+  }
+}
+
+describe("Conversación", () => {
+  it("keeps corrections out of the five-turn exchange and shows capped cards afterward", async () => {
+    const user = userEvent.setup();
+    const repository = makeRepository();
+    const client = {
+      turn: vi.fn(async ({ turnNumber }) => ({ partnerText: `Respuesta del socio ${turnNumber}`, source: "gateway" })),
+      evaluate: vi.fn(async () => ({
+        source: "gateway",
+        corrections: [
+          { classification: "wrong", learnerForm: "hice una decisión", preferredForm: "tomé una decisión", register: "Neutral", why: "Spanish uses tomar with decisión." },
+          { classification: "less-natural", learnerForm: "obtener un café", preferredForm: "pedir un café", register: "Conversational", why: "Pedir is more idiomatic at a café." },
+          { classification: "good-regional", learnerForm: "a lo mejor", preferredForm: "a lo mejor", register: "Mexican", why: "This is a natural regional phrase." },
+          { classification: "wrong", learnerForm: "extra card", preferredForm: "ignored", register: "Neutral", why: "This card must not render." },
+        ],
+        recallPrompt: "Cuéntamelo otra vez.",
+      })),
+    };
+    render(<Conversation repository={repository} gatewayClient={client} />);
+
+    expect(screen.queryByTestId("chatamigo-corrections")).toBeNull();
+    await sendFive(user);
+    expect(client.evaluate).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.getByTestId("chatamigo-corrections")).toBeTruthy());
+    expect(screen.getAllByTestId("chatamigo-correction-card")).toHaveLength(3);
+    expect(screen.getByText("Correcta, menos natural")).toBeTruthy();
+    expect(screen.getAllByText("Registro:", { exact: false }).length).toBe(3);
+    expect(screen.queryByText("Why", { exact: false })).toBeNull();
+    expect(repository.recordVocabEvidence).toHaveBeenCalledTimes(3);
+    expect(repository.recordMistake).toHaveBeenCalledTimes(2);
+    expect(repository.finishSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("clearly labels a scripted branch when the mocked gateway is offline", async () => {
+    const user = userEvent.setup();
+    const client = {
+      turn: vi.fn(async ({ turnNumber }) => ({ partnerText: `Respuesta local ${turnNumber}`, source: "scripted-local", fallback: true })),
+      evaluate: vi.fn(async () => ({ source: "scripted-local", fallback: true, corrections: [{ classification: "good-regional", learnerForm: "nada más", preferredForm: "nada más", register: "Mexican", why: "A useful local phrase." }], recallPrompt: "Repítelo." })),
+    };
+    render(<Conversation gatewayClient={client} />);
+    await sendFive(user);
+    await waitFor(() => expect(screen.getByTestId("chatamigo-offline")).toBeTruthy());
+    expect(screen.getByText(/Modo local: intercambio guionizado/)).toBeTruthy();
+  });
+});

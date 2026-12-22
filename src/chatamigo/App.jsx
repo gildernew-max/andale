@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { openBrainRepository } from "./brain/db.js";
+import Conversation from "./conversation/Conversation.jsx";
 import PhraseDoctor from "./phraseDoctor/PhraseDoctor.jsx";
 import "./styles.css";
 
@@ -76,7 +77,7 @@ export default function ChatAmigoApp({ repository: suppliedRepository } = {}) {
                 <h1 className="chatamigo-title">Una conversación útil para tu día.</h1>
                 <p className="chatamigo-lede">Practica español mexicano adulto, recibe una corrección breve y guarda lo que realmente quieres recordar.</p>
                 <div className="chatamigo-actions">
-                  <button type="button" className="chatamigo-primary" data-testid="chatamigo-start-today" onClick={() => setScreen("doctor")}>Empezar la práctica</button>
+                  <button type="button" className="chatamigo-primary" data-testid="chatamigo-start-today" onClick={() => setScreen("conversation")}>Empezar la práctica</button>
                   <button type="button" className="chatamigo-secondary" data-testid="chatamigo-phrase-doctor" onClick={() => setScreen("doctor")}>Abrir Phrase Doctor</button>
                 </div>
               </section>
@@ -97,8 +98,10 @@ export default function ChatAmigoApp({ repository: suppliedRepository } = {}) {
                 </label>
               </section>
             </>
-          ) : (
+          ) : screen === "doctor" ? (
             <PhraseDoctor repository={repositoryRef.current} onClose={() => setScreen("today")} />
+          ) : (
+            <Conversation repository={repositoryRef.current} onClose={() => setScreen("today")} />
           )}
         </main>
       </div>

@@ -54,6 +54,33 @@ button { -webkit-tap-highlight-color: transparent; }
 .chatamigo-meta { color: #667572; font-size: 14px; line-height: 1.45; }
 .chatamigo-doctor-actions { display: grid; gap: 10px; margin-top: 18px; }
 .chatamigo-muted { color: #667572; font-size: 14px; line-height: 1.45; }
+.chatamigo-conversation-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 12px; }
+.chatamigo-conversation-title { margin: 5px 0 0; font-size: clamp(1.75rem, 7vw, 2.6rem); letter-spacing: -.05em; line-height: 1.05; }
+.chatamigo-scene { margin: 0 0 16px; color: #53635f; font-size: 17px; line-height: 1.45; }
+.chatamigo-offline { margin: 0 0 14px; border-radius: 12px; background: #f8f1df; color: #745b31; padding: 11px 13px; font-size: 14px; line-height: 1.4; }
+.chatamigo-transcript { display: grid; gap: 12px; margin: 16px 0 20px; }
+.chatamigo-message { max-width: 88%; border-radius: 18px; padding: 13px 15px; font-size: 16px; line-height: 1.45; }
+.chatamigo-message--partner { justify-self: start; border: 1px solid #e4ded3; background: #f8f5ee; }
+.chatamigo-message--learner { justify-self: end; background: #eaf4ef; color: #285c54; }
+.chatamigo-message-label { margin-bottom: 4px; color: #8a6852; font-size: 11px; font-weight: 900; letter-spacing: .07em; text-transform: uppercase; }
+.chatamigo-composer { display: grid; gap: 8px; }
+.chatamigo-textarea { resize: vertical; min-height: 88px; }
+.chatamigo-composer-actions { display: flex; align-items: center; gap: 10px; }
+.chatamigo-composer-actions .chatamigo-primary { flex: 1; }
+.chatamigo-mic { min-height: 52px; border: 1px solid #b9c9c2; border-radius: 16px; background: #edf4f0; color: #285c54; padding: 11px 13px; cursor: pointer; font-weight: 800; }
+.chatamigo-mic > span:first-child { display: inline-block; margin-right: 7px; font-size: 12px; }
+.chatamigo-mic-label { font-size: 13px; }
+.chatamigo-help, .chatamigo-keyboard-note { border: 0; background: transparent; color: #285c54; cursor: pointer; font-weight: 800; padding: 12px 0 0; text-align: left; }
+.chatamigo-keyboard-note { color: #667572; font-size: 13px; font-weight: 600; }
+.chatamigo-after { display: grid; gap: 14px; margin-top: 20px; }
+.chatamigo-correction-list { display: grid; gap: 12px; }
+.chatamigo-correction-card { border-radius: 17px; padding: 16px; }
+.chatamigo-correction-card--wrong { background: #fbefec; color: #713f36; }
+.chatamigo-correction-card--less-natural { background: #f8f1df; color: #745b31; }
+.chatamigo-correction-card--good-regional { background: #eaf4ef; color: #285c54; }
+.chatamigo-correction-class { margin-bottom: 9px; font-size: 11px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
+.chatamigo-correction-learner { font-size: 17px; text-decoration: line-through; opacity: .78; }
+.chatamigo-correction-arrow { margin-top: 4px; font-size: 19px; font-weight: 800; }
 
 @media (min-width: 520px) {
   .chatamigo-actions, .chatamigo-doctor-actions { display: flex; align-items: center; }

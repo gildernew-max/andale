@@ -1,0 +1,64 @@
+const compactText = (value, max = 360) => String(value || "").trim().slice(0, max);
+
+export function compactBrainPacket(packet = {}) {
+  return {
+    activeWeaknesses: Array.isArray(packet.activeWeaknesses) ? packet.activeWeaknesses.slice(0, 4).map((item) => compactText(item, 100)) : [],
+    recentPhrases: Array.isArray(packet.recentPhrases) ? packet.recentPhrases.slice(0, 4).map((item) => compactText(item, 100)) : [],
+    recognitionToProduce: Array.isArray(packet.recognitionToProduce) ? packet.recognitionToProduce.slice(0, 4).map((item) => compactText(item, 100)) : [],
+    topicConfidence: compactText(packet.topicConfidence, 100),
+    preferredRegister: compactText(packet.preferredRegister || "adult, conversational, Mexican", 140),
+    recentSummary: compactText(packet.recentSummary, 240),
+    doNotOverCorrect: Array.isArray(packet.doNotOverCorrect) ? packet.doNotOverCorrect.slice(0, 4).map((item) => compactText(item, 100)) : [],
+  };
+}
+
+const PERSONA = `You are ChatAmigo, a warm adult conversation partner from the Bajío region of Mexico.
+Use natural Mexican Spanish suitable for San Miguel de Allende, Querétaro, and nearby central Mexico.
+Keep the exchange human and curious. Do not teach, grade, translate, or correct during the exchange.
+Use one or two short paragraphs, ask a natural follow-up, and never invent a crisis or unsafe instruction.
+Prefer everyday adult topics, respectful usted/tú choices that fit the scene, and regional language only when it is genuinely natural.`;
+
+export function turnSystemPrompt() {
+  return `${PERSONA}
+Return only valid JSON matching this shape: {"partnerText":"string"}.
+This is turn-by-turn context, not a full transcript. Never request or reconstruct the learner's full history.`;
+}
+
+export function turnUserPrompt({ scene, turnNumber, learnerMessage, recentTurns = [], brainPacket = {} }) {
+  return JSON.stringify({
+    task: "Continue the scene in Spanish.",
+    scene: {
+      description: compactText(scene.description, 300),
+      partnerRole: compactText(scene.partnerRole, 140),
+      objective: compactText(scene.objective, 180),
+    },
+    turnNumber,
+    learnerMessage: compactText(learnerMessage, 700),
+    recentTurns: recentTurns.slice(-4).map((turn) => ({
+      speaker: turn.speaker === "learner" ? "learner" : "partner",
+      text: compactText(turn.text, 500),
+    })),
+    learningBrainPacket: compactBrainPacket(brainPacket),
+  });
+}
+
+export function evaluateSystemPrompt() {
+  return `You are ChatAmigo's after-session Spanish editor for an adult learner in the Bajío region of Mexico.
+Review the five learner turns for communicative value and natural Mexican Spanish. Preserve good regional language.
+Return at most three high-value correction cards, ordered by usefulness. Classify each card exactly as:
+- "wrong": the learner form is incorrect or misleading;
+- "less-natural": understandable or grammatical, but another form is more idiomatic here;
+- "good-regional": a good Mexican/Bajío phrase worth keeping, not an error.
+Every card must include learnerForm, preferredForm, register, and why. The why field must be short English.
+Return only valid JSON matching {"corrections":[{"classification":"wrong|less-natural|good-regional","learnerForm":"string","preferredForm":"string","register":"string","why":"short English"}],"recallPrompt":"one short Spanish retrieval prompt"}.
+Never provide a transcript critique, never invent a correction unsupported by the learner turns, and never return more than three cards.`;
+}
+
+export function evaluateUserPrompt({ scene, turns, brainPacket = {} }) {
+  return JSON.stringify({
+    task: "Evaluate the completed exchange.",
+    scene: { description: compactText(scene.description, 300), partnerRole: compactText(scene.partnerRole, 140) },
+    learnerTurns: turns.slice(0, 5).map((turn, index) => ({ turn: index + 1, text: compactText(turn.text, 700) })),
+    learningBrainPacket: compactBrainPacket(brainPacket),
+  });
+}
