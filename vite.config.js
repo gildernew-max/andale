@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { andaleBuildFromSha } from './src/buildId.js'
@@ -37,6 +38,14 @@ export default defineConfig({
   base: andaleViteBase(),
   define: {
     __ANDALE_BUILD__: JSON.stringify(andaleBuildDefine()),
+  },
+  build: {
+    rollupOptions: {
+      input: {
+        andale: fileURLToPath(new URL('./index.html', import.meta.url)),
+        chatamigo: fileURLToPath(new URL('./chatamigo.html', import.meta.url)),
+      },
+    },
   },
   test: {
     environment: 'jsdom',
