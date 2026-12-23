@@ -30,6 +30,7 @@ describe("ChatAmigo gateway client", () => {
     const result = await client.evaluate({ scene: input.scene, turns: Array.from({ length: 5 }, () => ({ text: "x" })) });
     assert.equal(result.fallback, true);
     assert.equal(result.corrections.length, 2);
-    assert.equal(result.corrections[0].classification, "good-regional");
+    assert.equal(result.corrections[0].kind, "useful-phrase");
+    assert.equal(result.corrections[0].phrase, "me gustaría saber");
   });
 });

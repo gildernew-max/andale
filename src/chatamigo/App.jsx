@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { openBrainRepository } from "./brain/db.js";
+import Assessment from "./assessment/Assessment.jsx";
 import Conversation from "./conversation/Conversation.jsx";
+import { defaultGatewayClient } from "./gateway/client.js";
+import Dashboard from "./dashboard/Dashboard.jsx";
+import DailySession from "./dashboard/DailySession.jsx";
+import { createDailySession, readDashboardSnapshot } from "./dashboard/dailyPlan.js";
 import PhraseDoctor from "./phraseDoctor/PhraseDoctor.jsx";
 import "./styles.css";
 
@@ -23,12 +28,24 @@ function downloadExport(payload) {
   URL.revokeObjectURL(url);
 }
 
-export default function ChatAmigoApp({ repository: suppliedRepository } = {}) {
+export default function ChatAmigoApp({ repository: suppliedRepository, gatewayClient = defaultGatewayClient } = {}) {
   const repositoryRef = useRef(suppliedRepository || null);
   const [repository, setRepository] = useState(suppliedRepository || null);
   const [profile, setProfile] = useState(DEFAULT_PROFILE);
+  const [snapshot, setSnapshot] = useState({ dueCount: 0, recurringMistakes: [], phraseItems: [], scene: null });
   const [screen, setScreen] = useState("today");
+  const [dailySession, setDailySession] = useState(null);
   const [exporting, setExporting] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  const refresh = async (nextRepository = repositoryRef.current) => {
+    if (!nextRepository) { setLoading(false); return; }
+    const savedProfile = await nextRepository.getProfile?.();
+    if (savedProfile) setProfile({ ...DEFAULT_PROFILE, ...savedProfile });
+    const nextSnapshot = await readDashboardSnapshot(nextRepository);
+    setSnapshot(nextSnapshot);
+    setLoading(false);
+  };
 
   useEffect(() => {
     let active = true;
@@ -37,14 +54,23 @@ export default function ChatAmigoApp({ repository: suppliedRepository } = {}) {
       if (!active) return;
       repositoryRef.current = nextRepository;
       setRepository(nextRepository);
-      const savedProfile = await nextRepository.getProfile();
+      const savedProfile = await nextRepository.getProfile?.();
       if (savedProfile) setProfile({ ...DEFAULT_PROFILE, ...savedProfile });
-      else await nextRepository.saveProfile(DEFAULT_PROFILE);
-    }).catch(() => {
-      // The shell remains available if a browser blocks IndexedDB. No learning data is fabricated.
-    });
+      else await nextRepository.saveProfile?.(DEFAULT_PROFILE);
+      if (active) {
+        const nextSnapshot = await readDashboardSnapshot(nextRepository);
+        setSnapshot(nextSnapshot);
+        setLoading(false);
+      }
+    }).catch(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [suppliedRepository]);
+
+  const startDailySession = async (snapshotOverride) => {
+    const result = await createDailySession(repositoryRef.current, { snapshot: snapshotOverride });
+    setDailySession(result);
+    setScreen("daily");
+  };
 
   const exportData = async () => {
     if (!repository) return;
@@ -55,54 +81,34 @@ export default function ChatAmigoApp({ repository: suppliedRepository } = {}) {
   const importData = async (event) => {
     const file = event.target.files?.[0];
     if (!file || !repository) return;
-    const text = await file.text();
-    await repository.importData(JSON.parse(text));
-    const savedProfile = await repository.getProfile();
-    if (savedProfile) setProfile({ ...DEFAULT_PROFILE, ...savedProfile });
-    event.target.value = "";
+    try {
+      await repository.importData(JSON.parse(await file.text()));
+      await refresh(repository);
+    } finally { event.target.value = ""; }
   };
+
+  const finishAssessment = async (result, nextProfile) => {
+    setProfile({ ...DEFAULT_PROFILE, ...nextProfile });
+    const nextSnapshot = await readDashboardSnapshot(repositoryRef.current);
+    setSnapshot(nextSnapshot);
+    await startDailySession(nextSnapshot);
+  };
+
+  if (loading) return <div className="chatamigo-app"><div className="chatamigo-shell"><div className="chatamigo-card chatamigo-loading" role="status" aria-live="polite">Abriendo tu espacio de práctica…</div></div></div>;
 
   return (
     <div className="chatamigo-app">
       <div className="chatamigo-shell">
         <header className="chatamigo-header">
-          <div className="chatamigo-mark">ChatAmigo</div>
+          <button type="button" className="chatamigo-brand-button" onClick={() => setScreen("today")} aria-label="Volver al inicio de ChatAmigo"><span className="chatamigo-mark">ChatAmigo</span></button>
           <div className="chatamigo-kicker">Español que te acompaña</div>
         </header>
         <main className="chatamigo-main">
-          {screen === "today" ? (
-            <>
-              <section className="chatamigo-card chatamigo-hero">
-                <div className="chatamigo-eyebrow">Hoy · 10–15 minutos</div>
-                <h1 className="chatamigo-title">Una conversación útil para tu día.</h1>
-                <p className="chatamigo-lede">Practica español mexicano adulto, recibe una corrección breve y guarda lo que realmente quieres recordar.</p>
-                <div className="chatamigo-actions">
-                  <button type="button" className="chatamigo-primary" data-testid="chatamigo-start-today" onClick={() => setScreen("conversation")}>Empezar la práctica</button>
-                  <button type="button" className="chatamigo-secondary" data-testid="chatamigo-phrase-doctor" onClick={() => setScreen("doctor")}>Abrir Phrase Doctor</button>
-                </div>
-              </section>
-              <section className="chatamigo-card" aria-labelledby="chatamigo-signals-title">
-                <h2 id="chatamigo-signals-title" className="chatamigo-section-title">Tu atención de hoy</h2>
-                <div className="chatamigo-signals">
-                  <div className="chatamigo-signal"><span className="chatamigo-signal-label">Repasos pendientes</span><span className="chatamigo-signal-value">Listos cuando tú estés</span></div>
-                  <div className="chatamigo-signal"><span className="chatamigo-signal-label">Patrón para observar</span><span className="chatamigo-signal-value">Naturalidad y registro</span></div>
-                  <div className="chatamigo-signal"><span className="chatamigo-signal-label">Perfil</span><span className="chatamigo-signal-value">{profile.levelRange}</span></div>
-                </div>
-              </section>
-              <section className="chatamigo-card">
-                <h2 className="chatamigo-section-title">Tu Brain, contigo</h2>
-                <p className="chatamigo-muted">Tus frases, errores y repasos viven en este dispositivo. Puedes llevarte una copia en JSON cuando quieras.</p>
-                <button type="button" className="chatamigo-secondary" data-testid="chatamigo-export" onClick={exportData} disabled={!repository || exporting}>{exporting ? "Preparando copia…" : "Exportar mis datos"}</button>
-                <label className="chatamigo-secondary" data-testid="chatamigo-import">Importar una copia
-                  <input type="file" accept="application/json,.json" hidden onChange={importData} />
-                </label>
-              </section>
-            </>
-          ) : screen === "doctor" ? (
-            <PhraseDoctor repository={repositoryRef.current} onClose={() => setScreen("today")} />
-          ) : (
-            <Conversation repository={repositoryRef.current} onClose={() => setScreen("today")} />
-          )}
+          {screen === "today" && <Dashboard profile={profile} snapshot={snapshot} repository={repository} onStart={() => startDailySession()} onDoctor={() => setScreen("doctor")} onConversation={() => setScreen("conversation")} onAssessment={() => setScreen("assessment")} onExport={exportData} onImport={importData} exporting={exporting} />}
+          {screen === "doctor" && <PhraseDoctor repository={repositoryRef.current} onClose={() => { setScreen("today"); void refresh(); }} />}
+          {screen === "conversation" && <Conversation repository={repositoryRef.current} gatewayClient={gatewayClient} onClose={() => { setScreen("today"); void refresh(); }} />}
+          {screen === "assessment" && <Assessment profile={profile} repository={repositoryRef.current} onComplete={finishAssessment} onClose={() => setScreen("today")} />}
+          {screen === "daily" && dailySession && <DailySession record={dailySession.record} snapshot={dailySession.snapshot} repository={repositoryRef.current} gatewayClient={gatewayClient} onClose={() => { setScreen("today"); void refresh(); }} />}
         </main>
       </div>
     </div>

@@ -11,7 +11,13 @@ export function scriptedTurn(input = {}) {
 export function scriptedEvaluation(input = {}) {
   const scene = getScene(input.scene?.id);
   return {
-    corrections: scene.fallbackCards.slice(0, 3).map((card, index) => ({ ...card, id: `${scene.id}:fallback:${index + 1}` })),
+    corrections: scene.fallbackCards.slice(0, 3).map((card, index) => ({
+      id: `${scene.id}:fallback:${index + 1}`,
+      kind: "useful-phrase",
+      phrase: card.phrase,
+      register: card.register,
+      why: card.why,
+    })),
     recallPrompt: `Vuelve a contar la situación de ${scene.place} usando una de las frases que quieres conservar.`,
     source: FALLBACK_SOURCE,
     fallback: true,

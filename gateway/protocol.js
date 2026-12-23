@@ -54,6 +54,63 @@ export function validateEvaluationResponse(payload) {
   return payload;
 }
 
+function plainForm(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase()
+    .replace(/[¿?¡!.,;:()[\]{}'"“”‘’`´_-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function isAccentCasePunctuationOnly(card = {}) {
+  const learner = plainForm(card.learnerForm);
+  const preferred = plainForm(card.preferredForm);
+  return Boolean(learner && preferred && learner === preferred && String(card.learnerForm || "") !== String(card.preferredForm || ""));
+}
+
+const FUTURE_FORMS = new Set(["llegare", "llegaras", "llegara", "llegaremos", "llegaran", "ire", "iras", "ira", "iremos", "iran", "vendre", "vendras", "vendra", "vendremos", "vendran", "hare", "haras", "hara", "haremos", "haran", "dire", "diras", "dira", "diremos", "diran", "podre", "podras", "podra", "podremos", "podran", "tendre", "tendras", "tendra", "tendremos", "tendran"]);
+const PRESENT_FORMS = new Set(["llego", "llegas", "llega", "llegamos", "llegan", "voy", "vas", "va", "vamos", "van", "vengo", "vienes", "viene", "venimos", "vienen", "hago", "haces", "hace", "hacemos", "hacen", "digo", "dices", "dice", "decimos", "dicen", "puedo", "puedes", "puede", "podemos", "pueden", "tengo", "tienes", "tiene", "tenemos", "tienen"]);
+const FUTURE_TIME = /\b(manana|el\s+(lunes|martes|miercoles|jueves|viernes|sabado|domingo)|este\s+(fin de semana|lunes|martes|viernes|sabado)|la proxima|en\s+\w+\s+(dia|semana|mes)|a las)\b/;
+
+export function isPresentFutureOvercorrection(card = {}) {
+  const learner = plainForm(card.learnerForm);
+  const preferred = plainForm(card.preferredForm);
+  if (!learner || !preferred || learner === preferred || !FUTURE_TIME.test(learner)) return false;
+  const learnerWords = learner.split(" ");
+  const preferredWords = preferred.split(" ");
+  if (learnerWords.length !== preferredWords.length) return false;
+  const differences = learnerWords.map((word, index) => word === preferredWords[index] ? null : [word, preferredWords[index]]).filter(Boolean);
+  return differences.length === 1 && PRESENT_FORMS.has(differences[0][0]) && FUTURE_FORMS.has(differences[0][1]);
+}
+
+function spanishRecallFallback(card) {
+  if (card?.learnerForm && card?.preferredForm && plainForm(card.learnerForm) !== plainForm(card.preferredForm)) {
+    return `¿Cómo dirías «${String(card.learnerForm).trim()}» usando «${String(card.preferredForm).trim()}»?`;
+  }
+  if (card?.preferredForm) return `Vuelve a usar «${String(card.preferredForm).trim()}» en una frase nueva.`;
+  return "Vuelve a usar una frase importante de la conversación.";
+}
+
+function looksEnglish(value) {
+  const text = String(value || "").trim().toLocaleLowerCase();
+  return !text || /\b(how|what|why|use|say|tell|repeat|again|using|prompt|retrieve|recall|learner|corrected form)\b/.test(text) || /^[a-z\s?:,'"“”«».-]+$/.test(text) && !/[¿¡áéíóúñ]/i.test(text);
+}
+
+export function postProcessEvaluation(payload = {}) {
+  const cards = Array.isArray(payload.corrections) ? payload.corrections : [];
+  const processed = cards.filter((card) => !isPresentFutureOvercorrection(card));
+  const substantial = processed.filter((card) => !isAccentCasePunctuationOnly(card));
+  const ordered = substantial.length ? substantial : processed;
+  const topCard = ordered[0];
+  return {
+    ...payload,
+    corrections: ordered.slice(0, EVALUATION_MAX_CARDS),
+    recallPrompt: looksEnglish(payload.recallPrompt) ? spanishRecallFallback(topCard) : String(payload.recallPrompt).trim(),
+  };
+}
+
 export function validateGatewayTurnResponse(payload) {
   return validateTurnResponse(payload);
 }

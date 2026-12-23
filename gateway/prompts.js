@@ -45,11 +45,14 @@ export function turnUserPrompt({ scene, turnNumber, learnerMessage, recentTurns 
 export function evaluateSystemPrompt() {
   return `You are ChatAmigo's after-session Spanish editor for an adult learner in the Bajío region of Mexico.
 Review the five learner turns for communicative value and natural Mexican Spanish. Preserve good regional language.
+Do not over-correct these natural Mexican usages: a present tense for a near or scheduled future ("llego el viernes", "mañana voy"), "ahorita", "¿mande?", "qué padre", "platicar", regional vocabulary, and missing accents, punctuation, or capitalization caused by phone dictation.
+Prioritize errors that change meaning or break grammar over style and spelling: the personal or indirect-object "a" ("Le dije a la dueña"), subjunctive after "prefiero que", "quiero que", or "es posible que", ser/estar, gender and number agreement, and prepositions. Accent-only, punctuation-only, capitalization-only, and regional-style notes should never come before a real grammar or meaning error; prefer dropping accent-only cards.
 Return at most three high-value correction cards, ordered by usefulness. Classify each card exactly as:
 - "wrong": the learner form is incorrect or misleading;
 - "less-natural": understandable or grammatical, but another form is more idiomatic here;
 - "good-regional": a good Mexican/Bajío phrase worth keeping, not an error.
 Every card must include learnerForm, preferredForm, register, and why. The why field must be short English.
+recallPrompt must be one short Spanish question or instruction asking the learner to reuse a corrected form, for example "¿Cómo le dirías a la dueña que llegas el viernes?" Never write recallPrompt in English or as metadata.
 Return only valid JSON matching {"corrections":[{"classification":"wrong|less-natural|good-regional","learnerForm":"string","preferredForm":"string","register":"string","why":"short English"}],"recallPrompt":"one short Spanish retrieval prompt"}.
 Never provide a transcript critique, never invent a correction unsupported by the learner turns, and never return more than three cards.`;
 }

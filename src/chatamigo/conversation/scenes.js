@@ -15,8 +15,8 @@ export const CONVERSATION_SCENES = [
       "Va, entonces quedamos pendientes. Ojalá sí te funcione el lugar.",
     ],
     fallbackCards: [
-      { classification: "good-regional", learnerForm: "me gustaría saber", preferredForm: "me gustaría saber", register: "Polite conversational Mexican Spanish", why: "This is a natural, respectful way to ask for details." },
-      { classification: "less-natural", learnerForm: "el depósito de renta", preferredForm: "el depósito", register: "Conversational Mexican Spanish", why: "The shorter form is the usual choice once the rental context is clear." },
+      { phrase: "me gustaría saber", register: "Polite conversational Mexican Spanish", why: "A natural, respectful way to ask for details." },
+      { phrase: "el depósito", register: "Conversational Mexican Spanish", why: "The usual short form once the rental context is clear." },
     ],
   },
   {
@@ -35,8 +35,8 @@ export const CONVERSATION_SCENES = [
       "Cuando hables con ellos, pregunta directamente por la flexibilidad y las expectativas.",
     ],
     fallbackCards: [
-      { classification: "good-regional", learnerForm: "a lo mejor", preferredForm: "a lo mejor", register: "Everyday Mexican Spanish", why: "This is a natural way to soften a possibility or suggestion." },
-      { classification: "less-natural", learnerForm: "hacer una decisión", preferredForm: "tomar una decisión", register: "Neutral adult Spanish", why: "Spanish normally collocates tomar with decisión." },
+      { phrase: "a lo mejor", register: "Everyday Mexican Spanish", why: "A natural way to soften a possibility or suggestion." },
+      { phrase: "tomar una decisión", register: "Neutral adult Spanish", why: "Spanish normally collocates tomar with decisión." },
     ],
   },
   {
@@ -55,8 +55,8 @@ export const CONVERSATION_SCENES = [
       "Te aviso en cuanto lo platique con ellos, ¿va?",
     ],
     fallbackCards: [
-      { classification: "good-regional", learnerForm: "hacerla de problema", preferredForm: "hacerla de problema", register: "Colloquial Mexican Spanish", why: "This colloquial phrase means making an issue bigger than necessary." },
-      { classification: "less-natural", learnerForm: "acordar un horario", preferredForm: "ponernos de acuerdo en un horario", register: "Natural conversational Spanish", why: "The longer phrase sounds more collaborative in a neighborly request." },
+      { phrase: "hacerla de problema", register: "Colloquial Mexican Spanish", why: "A colloquial way to say you are making an issue bigger than necessary." },
+      { phrase: "ponernos de acuerdo en un horario", register: "Natural conversational Spanish", why: "The longer phrase sounds more collaborative in a neighborly request." },
     ],
   },
   {
@@ -75,8 +75,8 @@ export const CONVERSATION_SCENES = [
       "Gracias por tu paciencia. En un momento te llamamos.",
     ],
     fallbackCards: [
-      { classification: "good-regional", learnerForm: "no se me ha quitado", preferredForm: "no se me ha quitado", register: "Natural everyday Mexican Spanish", why: "This pronominal form is very natural for a symptom that persists." },
-      { classification: "wrong", learnerForm: "para la consulta", preferredForm: "a la consulta", register: "Neutral Spanish", why: "The preposition a marks attendance at an appointment here." },
+      { phrase: "no se me ha quitado", register: "Natural everyday Mexican Spanish", why: "A very natural pronominal form for a symptom that persists." },
+      { phrase: "a la consulta", register: "Neutral Spanish", why: "The preposition a marks attendance at an appointment here." },
     ],
   },
   {
@@ -95,8 +95,8 @@ export const CONVERSATION_SCENES = [
       "Con eso ya quedaría completo. Que tengas buen día.",
     ],
     fallbackCards: [
-      { classification: "less-natural", learnerForm: "obtener un documento", preferredForm: "conseguir un documento", register: "Everyday administrative Spanish", why: "Conseguir sounds more idiomatic for obtaining a document in this situation." },
-      { classification: "good-regional", learnerForm: "nada más", preferredForm: "nada más", register: "Common Mexican Spanish", why: "This is a natural Mexican way to mean just or simply." },
+      { phrase: "conseguir un documento", register: "Everyday administrative Spanish", why: "Conseguir sounds more idiomatic for obtaining a document in this situation." },
+      { phrase: "nada más", register: "Common Mexican Spanish", why: "A natural Mexican way to mean just or simply." },
     ],
   },
   {
@@ -115,8 +115,8 @@ export const CONVERSATION_SCENES = [
       "Nos da mucho gusto verlos. Ahora sí, queda confirmado.",
     ],
     fallbackCards: [
-      { classification: "good-regional", learnerForm: "te late", preferredForm: "te late", register: "Informal Mexican Spanish", why: "This friendly Mexican expression means does that work for you?" },
-      { classification: "less-natural", learnerForm: "cambiarlo para el sábado", preferredForm: "pasarlo al sábado", register: "Natural conversational Spanish", why: "Pasarlo al sábado is a more idiomatic way to reschedule a plan." },
+      { phrase: "te late", register: "Informal Mexican Spanish", why: "A friendly Mexican expression meaning: does that work for you?" },
+      { phrase: "pasarlo al sábado", register: "Natural conversational Spanish", why: "A more idiomatic way to reschedule a plan." },
     ],
   },
 ];

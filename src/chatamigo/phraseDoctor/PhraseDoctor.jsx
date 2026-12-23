@@ -9,12 +9,13 @@ function resultCopy(result, item) {
   return "Sí. Esa es la forma natural para esta situación.";
 }
 
-export default function PhraseDoctor({ repository, items = CHATAMIGO_PHRASE_DOCTOR, onClose }) {
+export default function PhraseDoctor({ repository, items = CHATAMIGO_PHRASE_DOCTOR, onClose, embedded = false, onComplete }) {
   const deck = useMemo(() => trimDoctoraBeats(items, { firstDoctora: false }), [items]);
   const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState("");
   const [result, setResult] = useState(null);
   const item = deck[index % Math.max(deck.length, 1)] || items[0];
+  const isLastItem = index >= deck.length - 1;
 
   const checkAnswer = () => {
     const next = gradePhraseDoctorAnswer(answer, item);
@@ -33,6 +34,10 @@ export default function PhraseDoctor({ repository, items = CHATAMIGO_PHRASE_DOCT
   };
 
   const nextPhrase = () => {
+    if (embedded && isLastItem) {
+      onComplete?.();
+      return;
+    }
     setIndex((value) => (value + 1) % Math.max(deck.length, 1));
     setAnswer("");
     setResult(null);
@@ -45,8 +50,9 @@ export default function PhraseDoctor({ repository, items = CHATAMIGO_PHRASE_DOCT
           <div className="chatamigo-eyebrow">Phrase Doctor</div>
           <h1 className="chatamigo-doctor-title">Que suene humano.</h1>
         </div>
-        {onClose && <button type="button" className="chatamigo-back" onClick={onClose}>Volver</button>}
+        {onClose && !embedded && <button type="button" className="chatamigo-back" onClick={onClose}>Volver</button>}
       </div>
+      {embedded && <div className="chatamigo-phrase-progress" data-testid="chatamigo-phrase-progress">Frase {Math.min(index + 1, deck.length)} de {deck.length}</div>}
       <div className="chatamigo-phrase-label">Versión rígida</div>
       <p className="chatamigo-phrase">{item.awkward}</p>
       <label className="chatamigo-phrase-label" htmlFor="chatamigo-phrase-answer">Tu versión</label>
@@ -72,7 +78,7 @@ export default function PhraseDoctor({ repository, items = CHATAMIGO_PHRASE_DOCT
       )}
       <div className="chatamigo-doctor-actions">
         {!result && <button type="button" className="chatamigo-primary" data-testid="chatamigo-check-phrase" onClick={checkAnswer}>Revisar</button>}
-        {result && <button type="button" className="chatamigo-primary" data-testid="chatamigo-next-phrase" onClick={nextPhrase}>Otra frase</button>}
+        {result && <button type="button" className="chatamigo-primary" data-testid="chatamigo-next-phrase" onClick={nextPhrase}>{embedded && isLastItem ? "Pasar a la conversación" : "Otra frase"}</button>}
       </div>
       <p className="chatamigo-muted">Aprendes la diferencia entre una frase incorrecta, una frase posible y una frase que suena natural en México.</p>
     </section>

@@ -17,7 +17,7 @@ function learningPacket(packet = {}) {
 }
 
 function cardItemId(scene, card, index) {
-  return `conversation:${scene.id}:${card.id || card.preferredForm || index}`;
+  return `conversation:${scene.id}:${card.id || card.preferredForm || card.phrase || index}`;
 }
 
 function SpeechButton({ inputRef, onTranscript, disabled }) {
@@ -58,7 +58,7 @@ function SpeechButton({ inputRef, onTranscript, disabled }) {
   );
 }
 
-export default function Conversation({ repository, gatewayClient = defaultGatewayClient, sceneId, brainPacket, onClose }) {
+export default function Conversation({ repository, gatewayClient = defaultGatewayClient, sceneId, brainPacket, onClose, embedded = false }) {
   const scene = getScene(sceneId);
   const sessionIdRef = useRef(makeId("conversation"));
   const inputRef = useRef(null);
@@ -67,6 +67,7 @@ export default function Conversation({ repository, gatewayClient = defaultGatewa
   const [input, setInput] = useState("");
   const [phase, setPhase] = useState("exchange");
   const [busy, setBusy] = useState(false);
+  const [evaluating, setEvaluating] = useState(false);
   const [evaluation, setEvaluation] = useState(null);
   const [recall, setRecall] = useState("");
   const [offline, setOffline] = useState(false);
@@ -78,14 +79,15 @@ export default function Conversation({ repository, gatewayClient = defaultGatewa
     return undefined;
   }, [repository, scene.id]);
 
-  const commitBrain = async (cards, turns) => {
+  const commitBrain = async (cards, turns, fallback = false) => {
     if (!repository) return;
     for (const [index, card] of cards.entries()) {
       const itemId = cardItemId(scene, card, index);
+      const isUsefulPhrase = fallback || card.kind === "useful-phrase";
       if (repository.recordVocabEvidence) {
-        await repository.recordVocabEvidence({ itemId, kind: "production", correct: card.classification !== "wrong", context: "conversation" });
+        await repository.recordVocabEvidence({ itemId, kind: isUsefulPhrase ? "recognition" : "production", correct: isUsefulPhrase || card.classification !== "wrong", context: isUsefulPhrase ? "conversation-fallback" : "conversation" });
       }
-      if (card.classification !== "good-regional" && repository.recordMistake) {
+      if (!isUsefulPhrase && card.classification !== "good-regional" && repository.recordMistake) {
         await repository.recordMistake({
           learnerForm: card.learnerForm,
           preferredForm: card.preferredForm,
@@ -122,24 +124,26 @@ export default function Conversation({ repository, gatewayClient = defaultGatewa
       setMessages(afterPartner);
       if (partner.fallback || partner.source === "scripted-local") setOffline(true);
       if (turnNumber === 5) {
+        setEvaluating(true);
         const result = await gatewayClient.evaluate({ scene, turns: nextLearnerTurns, brainPacket: learningPacket(brainPacket) });
-        const cappedResult = { ...result, corrections: (result.corrections || []).slice(0, 3) };
+        const cappedResult = { ...result, fallback: result.fallback || result.source === "scripted-local", corrections: (result.corrections || []).slice(0, 3) };
         setEvaluation(cappedResult);
         if (cappedResult.fallback || cappedResult.source === "scripted-local") setOffline(true);
-        await commitBrain(cappedResult.corrections, nextLearnerTurns);
+        await commitBrain(cappedResult.corrections, nextLearnerTurns, cappedResult.fallback || cappedResult.source === "scripted-local");
         setPhase("review");
+        setEvaluating(false);
       }
     } catch {
       // The client contract normally converts failures to scripted responses. Keep the exchange usable if a custom client does not.
       setOffline(true);
       if (turnNumber === 5) {
         const result = await gatewayClient.evaluate({ scene, turns: nextLearnerTurns, brainPacket: learningPacket(brainPacket) });
-        const cappedResult = { ...result, corrections: (result.corrections || []).slice(0, 3) };
+        const cappedResult = { ...result, fallback: result.fallback || result.source === "scripted-local", corrections: (result.corrections || []).slice(0, 3) };
         setEvaluation(cappedResult);
-        await commitBrain(cappedResult.corrections, nextLearnerTurns);
+        await commitBrain(cappedResult.corrections, nextLearnerTurns, cappedResult.fallback || cappedResult.source === "scripted-local");
         setPhase("review");
       }
-    } finally { setBusy(false); }
+    } finally { setEvaluating(false); setBusy(false); }
   };
 
   const finishRecall = async () => {
@@ -156,10 +160,16 @@ export default function Conversation({ repository, gatewayClient = defaultGatewa
           <div className="chatamigo-eyebrow">Conversación · {scene.place}</div>
           <h1 className="chatamigo-conversation-title">Habla primero. Revisamos después.</h1>
         </div>
-        {onClose && <button type="button" className="chatamigo-back" onClick={onClose}>Salir</button>}
+        {onClose && !embedded && <button type="button" className="chatamigo-back" onClick={onClose}>Salir</button>}
       </div>
       <p className="chatamigo-scene" data-testid="chatamigo-scene">{scene.scene}</p>
       {offline && <div className="chatamigo-offline" data-testid="chatamigo-offline">Modo local: intercambio guionizado. Tu sesión se guarda en este dispositivo.</div>}
+      {evaluating && (
+        <div className="chatamigo-progress" data-testid="chatamigo-evaluation-progress" role="status" aria-live="polite">
+          <span className="chatamigo-progress-dot" aria-hidden="true" />
+          <span>Revisando tu conversación… esto tarda alrededor de un minuto.</span>
+        </div>
+      )}
 
       <div className="chatamigo-transcript" aria-live="polite">
         {messages.map((message, index) => (
@@ -201,10 +211,15 @@ export default function Conversation({ repository, gatewayClient = defaultGatewa
       {phase === "review" && evaluation && (
         <div className="chatamigo-after" data-testid="chatamigo-corrections">
           <div className="chatamigo-eyebrow">Después de la conversación</div>
-          <h2 className="chatamigo-section-title">Tres cosas como máximo para llevarte.</h2>
+          <h2 className="chatamigo-section-title">{evaluation.fallback ? "Frases útiles para esta escena" : "Tres cosas como máximo para llevarte."}</h2>
           <div className="chatamigo-correction-list">
             {evaluation.corrections.slice(0, 3).map((card, index) => (
-              <article className={`chatamigo-correction-card chatamigo-correction-card--${card.classification}`} data-testid="chatamigo-correction-card" key={card.id || `${card.preferredForm}-${index}`}>
+              evaluation.fallback ? <article className="chatamigo-correction-card chatamigo-correction-card--useful" data-testid="chatamigo-useful-phrase-card" key={card.id || `${card.phrase || card.preferredForm || index}-${index}`}>
+                <div className="chatamigo-correction-class">Frase útil</div>
+                <div className="chatamigo-correction-arrow">{card.phrase || card.preferredForm || card.learnerForm || "Frase útil"}</div>
+                <div className="chatamigo-meta"><strong>Registro:</strong> {card.register}</div>
+                <div className="chatamigo-meta"><strong>Cuándo usarla:</strong> {card.why}</div>
+              </article> : <article className={`chatamigo-correction-card chatamigo-correction-card--${card.classification}`} data-testid="chatamigo-correction-card" key={card.id || `${card.preferredForm}-${index}`}>
                 <div className="chatamigo-correction-class">{card.classification === "wrong" ? "Necesita ajuste" : card.classification === "less-natural" ? "Correcta, menos natural" : "Buena frase regional"}</div>
                 <div className="chatamigo-correction-learner">{card.learnerForm}</div>
                 <div className="chatamigo-correction-arrow">→ {card.preferredForm}</div>

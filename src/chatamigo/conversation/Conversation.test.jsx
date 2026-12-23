@@ -1,7 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Conversation from "./Conversation.jsx";
+
+afterEach(() => cleanup());
 
 function makeRepository() {
   return {
@@ -55,12 +57,28 @@ describe("Conversación", () => {
   it("clearly labels a scripted branch when the mocked gateway is offline", async () => {
     const user = userEvent.setup();
     const client = {
-      turn: vi.fn(async ({ turnNumber }) => ({ partnerText: `Respuesta local ${turnNumber}`, source: "scripted-local", fallback: true })),
+      turn: vi.fn(async ({ turnNumber }) => ({ partnerText: `Respuesta del socio ${turnNumber}`, source: "scripted-local", fallback: true })),
       evaluate: vi.fn(async () => ({ source: "scripted-local", fallback: true, corrections: [{ classification: "good-regional", learnerForm: "nada más", preferredForm: "nada más", register: "Mexican", why: "A useful local phrase." }], recallPrompt: "Repítelo." })),
     };
     render(<Conversation gatewayClient={client} />);
     await sendFive(user);
     await waitFor(() => expect(screen.getByTestId("chatamigo-offline")).toBeTruthy());
     expect(screen.getByText(/Modo local: intercambio guionizado/)).toBeTruthy();
+  });
+
+  it("shows scripted cards as useful phrases and records recognition without mistakes", async () => {
+    const user = userEvent.setup();
+    const repository = makeRepository();
+    const client = {
+      turn: vi.fn(async ({ turnNumber }) => ({ partnerText: `Respuesta del socio ${turnNumber}`, source: "scripted-local", fallback: true })),
+      evaluate: vi.fn(async () => ({ source: "scripted-local", fallback: true, corrections: [{ kind: "useful-phrase", phrase: "me gustaría saber", register: "Conversacional", why: "Useful for a polite question." }], recallPrompt: "Repítelo." })),
+    };
+    render(<Conversation repository={repository} gatewayClient={client} />);
+    await sendFive(user);
+    await waitFor(() => expect(screen.getByTestId("chatamigo-useful-phrase-card")).toBeTruthy());
+    expect(screen.getByText("Frases útiles para esta escena")).toBeTruthy();
+    expect(screen.getByText("me gustaría saber")).toBeTruthy();
+    expect(repository.recordVocabEvidence).toHaveBeenCalledWith(expect.objectContaining({ kind: "recognition", correct: true, context: "conversation-fallback" }));
+    expect(repository.recordMistake).not.toHaveBeenCalled();
   });
 });

@@ -10,8 +10,8 @@ export const BRAIN_EXPORT_VERSION = 1;
 
 const forbiddenKey = /audio|blob|secret|token|password|credential|analytics|microphone|raw/i;
 const safeKeys = {
-  profile: ["id", "name", "levelRange", "regionPreference", "correctionTolerance", "interests", "createdAt", "updatedAt"],
-  sessions: ["id", "startedAt", "finishedAt", "scenarioId", "turns", "summary", "durationMinutes", "completed"],
+  profile: ["id", "name", "levelRange", "regionPreference", "correctionTolerance", "interests", "assessmentEstimate", "skillProfile", "assessmentCompletedAt", "createdAt", "updatedAt"],
+  sessions: ["id", "startedAt", "finishedAt", "scenarioId", "conversationSceneId", "turns", "summary", "durationMinutes", "completed", "parts", "reviewItems", "phraseItems"],
   vocabEvidence: ["id", "itemId", "recognition", "production", "listening", "score", "known", "history", "updatedAt"],
   mistakes: ["id", "fingerprint", "learnerForm", "preferredForm", "category", "register", "explanation", "count", "examples", "fsrsCardId", "dueAt", "firstSeenAt", "updatedAt"],
   fsrsCards: ["id", "algorithm", "due", "stability", "difficulty", "scheduled_days", "reps", "lapses", "learning_steps", "state", "last_review"],
@@ -79,7 +79,10 @@ export function createBrainRepository(db) {
     get: (store, id) => get(store, id),
     getAll: (store) => all(store),
     put: (store, value) => put(store, value),
-    saveProfile(profile) { return put("profile", { id: "primary", ...profile, updatedAt: new Date().toISOString() }); },
+    async saveProfile(profile) {
+      const existing = await get("profile", "primary");
+      return put("profile", { ...existing, id: "primary", ...profile, updatedAt: new Date().toISOString() });
+    },
     async getProfile() { return (await get("profile", "primary")) || null; },
     async startSession(session = {}) {
       const record = { id: session.id || makeId("session"), startedAt: session.startedAt || new Date().toISOString(), completed: false, ...session };
@@ -109,6 +112,16 @@ export function createBrainRepository(db) {
       const mistake = upsertMistake(existing, input, { now, fsrsCardId, dueAt: card.due });
       await put("mistakes", mistake);
       return mistake;
+    },
+    async reviewFsrsCard(cardId, grade = "good", now = new Date()) {
+      const card = await get("fsrsCards", cardId);
+      if (!card) return null;
+      const next = scheduleFsrsCard(card, grade, now);
+      await put("fsrsCards", next);
+      const mistakes = await all("mistakes");
+      const mistake = mistakes.find((item) => item.fsrsCardId === cardId);
+      if (mistake) await put("mistakes", { ...mistake, dueAt: next.due, updatedAt: new Date(now).toISOString() });
+      return next;
     },
     async exportData() {
       const records = {};

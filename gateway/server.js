@@ -2,7 +2,7 @@
 
 import http from "node:http";
 import { evaluateSystemPrompt, evaluateUserPrompt, turnSystemPrompt, turnUserPrompt } from "./prompts.js";
-import { parseJsonContent, validateEvaluationResponse, validateEvaluateRequest, validateGatewayEvaluationResponse, validateGatewayTurnResponse, validateTurnRequest, validateTurnResponse } from "./protocol.js";
+import { parseJsonContent, postProcessEvaluation, validateEvaluationResponse, validateEvaluateRequest, validateGatewayEvaluationResponse, validateGatewayTurnResponse, validateTurnRequest, validateTurnResponse } from "./protocol.js";
 
 export const DEFAULT_PORT = 8787;
 export const DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434";
@@ -145,7 +145,7 @@ export function createGatewayServer(options = {}) {
           model: config.evaluateModel,
           messages: [{ role: "system", content: evaluateSystemPrompt() }, { role: "user", content: evaluateUserPrompt(input) }],
         }),
-        validate: validateEvaluationResponse,
+        validate: (value) => postProcessEvaluation(validateEvaluationResponse(value)),
       });
       return sendJson(response, 200, { ...responseBody, source: "gateway" }, origin, allowed);
     } catch (error) {
