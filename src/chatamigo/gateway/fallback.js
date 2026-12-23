@@ -1,4 +1,5 @@
 import { getScene } from "../conversation/scenes.js";
+import { normalizeCorrectionCard } from "../../../gateway/protocol.js";
 
 export const FALLBACK_SOURCE = "scripted-local";
 
@@ -19,7 +20,7 @@ export function scriptedEvaluation(input = {}) {
       whyEs: card.whyEs,
       whyEn: card.whyEn,
       why: card.why,
-    })),
+    })).map(normalizeCorrectionCard),
     recallPrompt: `Vuelve a contar la situación de ${scene.place} usando una de las frases que quieres conservar.`,
     source: FALLBACK_SOURCE,
     fallback: true,

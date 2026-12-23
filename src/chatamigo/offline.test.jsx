@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import Dashboard from "./dashboard/Dashboard.jsx";
 import Conversation from "./conversation/Conversation.jsx";
 import { createGatewayClient } from "./gateway/client.js";
+import { CHATAMIGO_STRINGS as strings } from "./strings.js";
 
 afterEach(() => cleanup());
 
@@ -26,7 +27,7 @@ describe("ChatAmigo offline practice mode", () => {
     const user = userEvent.setup();
     render(<Dashboard profile={{ levelRange: "B1–B2" }} snapshot={{ dueCount: 0, phraseItems: [], recurringMistakes: [], scene: null }} gatewayClient={makeClient()} />);
     expect(await screen.findByTestId("chatamigo-offline")).toBeTruthy();
-    expect(screen.getByText(/El tutor en vivo no está disponible ahora/)).toBeTruthy();
+    expect(screen.getByText(strings.offline.unavailable)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Reintentar" }));
     await waitFor(() => expect(screen.queryByTestId("chatamigo-offline")).toBeNull());
   });

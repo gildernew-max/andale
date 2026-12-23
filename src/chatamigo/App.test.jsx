@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import ChatAmigoApp from "./App.jsx";
+import { CHATAMIGO_STRINGS as strings } from "./strings.js";
 
 afterEach(() => cleanup());
 
@@ -61,7 +62,7 @@ describe("ChatAmigo shell", () => {
     expect(session.reviewItems[0].preferredForm).toBe("por dos horas");
     expect(session.phraseItems[0].natural).toBe("por dos horas");
     expect(screen.getByText("Repaso")).toBeTruthy();
-    expect(screen.getByText("Phrase Doctor")).toBeTruthy();
+    expect(screen.getByText(strings.dashboard.phraseDoctor)).toBeTruthy();
     expect(screen.getByText("Conversación")).toBeTruthy();
   });
 
@@ -80,7 +81,7 @@ describe("ChatAmigo shell", () => {
     await user.type(screen.getByLabelText(/Escribe una frase breve/), "Quiero que vengas mañana.");
     await user.click(screen.getByTestId("chatamigo-assessment-finish"));
     expect(await screen.findByTestId("chatamigo-assessment-result")).toBeTruthy();
-    expect(screen.getByText(/^Estimación: (B1|B1–B2|B2)$/)).toBeTruthy();
+    expect(screen.getByText(strings.assessment.estimate("B1"))).toBeTruthy();
     expect(screen.getByText(/Pasado narrativo/)).toBeTruthy();
     expect(screen.queryByTestId("chatamigo-daily-session")).toBeNull();
     expect(repository.startSession).not.toHaveBeenCalled();

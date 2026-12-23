@@ -52,6 +52,7 @@ describe("ChatAmigo gateway", () => {
     assert.equal(evaluate.status, 200);
     assert.equal(evaluate.body.corrections.length, 1);
     assert.equal(evaluate.body.corrections[0].classification, "less-natural");
+    assert.equal(evaluate.body.corrections[0].register, "Cotidiano mexicano");
     assert.equal(calls[1].body.model, "qwen3:14b");
   });
 

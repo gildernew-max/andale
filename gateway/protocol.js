@@ -1,6 +1,22 @@
 export const TURN_MAX = 5;
 export const EVALUATION_MAX_CARDS = 3;
 export const CARD_CLASSIFICATIONS = ["wrong", "less-natural", "good-regional"];
+export const WHY_ES_MAX_LENGTH = 140;
+export const WHY_EN_MAX_LENGTH = 120;
+export const REGISTERS = ["Coloquial mexicano", "Cotidiano mexicano", "Cortés", "Formal", "Neutro", "Regional del Bajío"];
+
+const REGISTER_MAPPING = new Map([
+  ["polite conversational mexican spanish", "Cortés"],
+  ["conversational mexican spanish", "Cotidiano mexicano"],
+  ["everyday mexican spanish", "Cotidiano mexicano"],
+  ["natural everyday mexican spanish", "Cotidiano mexicano"],
+  ["common mexican spanish", "Cotidiano mexicano"],
+  ["colloquial mexican spanish", "Coloquial mexicano"],
+  ["neutral adult spanish", "Neutro"],
+  ["neutral spanish", "Neutro"],
+  ["natural conversational spanish", "Neutro"],
+  ["everyday administrative spanish", "Formal"],
+]);
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -41,27 +57,60 @@ export function validateTurnResponse(payload) {
 }
 
 export function validateEvaluationResponse(payload) {
-  if (!isObject(payload) || !Array.isArray(payload.corrections) || payload.corrections.length > EVALUATION_MAX_CARDS || typeof payload.recallPrompt !== "string") {
+  if (!isObject(payload)) {
     throw new Error("Invalid evaluation response schema");
   }
-  payload.corrections.forEach((card, index) => {
+  const corrections = Array.isArray(payload.corrections) ? payload.corrections.slice(0, EVALUATION_MAX_CARDS) : [];
+  corrections.forEach((card, index) => {
     if (!isObject(card)) throw new Error(`Correction ${index + 1} is not an object`);
     if (!CARD_CLASSIFICATIONS.includes(card.classification)) throw new Error(`Correction ${index + 1} has an invalid classification`);
-    for (const key of ["learnerForm", "preferredForm", "register"]) {
+    for (const key of ["learnerForm", "preferredForm"]) {
       if (typeof card[key] !== "string" || !card[key].trim()) throw new Error(`Correction ${index + 1} needs ${key}`);
     }
-    if (![card.whyEs, card.whyEn, card.why].some((value) => typeof value === "string" && value.trim())) {
-      throw new Error(`Correction ${index + 1} needs whyEs, whyEn, or legacy why`);
-    }
   });
-  return { ...payload, corrections: payload.corrections.map(normalizeCorrectionCard) };
+  return {
+    ...payload,
+    corrections: corrections.map(normalizeCorrectionCard),
+    recallPrompt: typeof payload.recallPrompt === "string" ? payload.recallPrompt.trim() : "",
+  };
+}
+
+function trimAtBoundary(value, max) {
+  const text = String(value || "").trim();
+  if (text.length <= max) return text;
+  const limited = text.slice(0, max + 1);
+  const sentenceEnds = [...limited.matchAll(/[.!?…](?=\s|$)/g)].map((match) => match.index + 1);
+  const sentenceEnd = sentenceEnds.at(-1);
+  if (sentenceEnd) return limited.slice(0, sentenceEnd).trim();
+  const wordEnd = limited.slice(0, max + 1).lastIndexOf(" ");
+  return (wordEnd > 0 ? limited.slice(0, wordEnd) : limited.slice(0, max)).trim();
+}
+
+function normalizedKey(value) {
+  return String(value || "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().replace(/\s+/g, " ");
+}
+
+export function normalizeRegister(value) {
+  const key = normalizedKey(value);
+  const exact = REGISTERS.find((register) => normalizedKey(register) === key);
+  return exact || REGISTER_MAPPING.get(key) || "Cotidiano mexicano";
+}
+
+function repairArticleForPreposition(value) {
+  return String(value || "").split(/([.!?])/).map((part) => {
+    if (!/\bartículo\b/i.test(part) || !/(?:«a»|“a”|"a"|'a'|`a`|\ba\b)/i.test(part)) return part;
+    return part
+      .replace(/\bel artículo\b/gi, "la preposición")
+      .replace(/\bun artículo\b/gi, "una preposición")
+      .replace(/\bartículo\b/gi, "preposición");
+  }).join("");
 }
 
 export function normalizeCorrectionCard(card = {}) {
   const legacyEnglish = typeof card.why === "string" ? card.why.trim() : "";
-  const whyEn = String(card.whyEn || legacyEnglish || card.whyEs || "").trim();
-  const whyEs = String(card.whyEs || card.whyEn || legacyEnglish || "").trim();
-  return { ...card, whyEs, whyEn, ...(legacyEnglish ? { why: legacyEnglish } : {}) };
+  const whyEn = trimAtBoundary(card.whyEn || legacyEnglish || card.whyEs || "Use this form again.", WHY_EN_MAX_LENGTH);
+  const whyEs = trimAtBoundary(repairArticleForPreposition(card.whyEs || card.whyEn || legacyEnglish || "Vuelve a usar esta forma."), WHY_ES_MAX_LENGTH);
+  return { ...card, register: normalizeRegister(card.register), whyEs, whyEn, ...(legacyEnglish ? { why: legacyEnglish } : {}) };
 }
 
 function plainForm(value) {
@@ -126,5 +175,5 @@ export function validateGatewayTurnResponse(payload) {
 }
 
 export function validateGatewayEvaluationResponse(payload) {
-  return validateEvaluationResponse(payload);
+  return postProcessEvaluation(validateEvaluationResponse(payload));
 }

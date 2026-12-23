@@ -3,6 +3,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import DailySession from "./DailySession.jsx";
 import { createGatewayClient } from "../gateway/client.js";
+import { CHATAMIGO_STRINGS as strings } from "../strings.js";
 
 afterEach(() => cleanup());
 
@@ -12,7 +13,7 @@ function makeRecord(reviewItems = [], phraseItems = []) {
     conversationSceneId: "sma-renta",
     parts: [
       { id: "review", label: "Repaso", durationMinutes: 4 },
-      { id: "phrase-doctor", label: "Phrase Doctor", durationMinutes: 4 },
+      { id: "phrase-doctor", label: strings.dashboard.phraseDoctor, durationMinutes: 4 },
       { id: "conversation", label: "Conversación", durationMinutes: 4 },
     ],
     reviewItems,
@@ -27,7 +28,7 @@ describe("DailySession", () => {
 
     expect(screen.getByText("La última vez dijiste:")).toBeTruthy();
     expect(screen.getByText("prefiero que el contrato es por seis meses")).toBeTruthy();
-    expect(screen.getByText("¿Cómo lo dirías de forma más natural o correcta?")).toBeTruthy();
+    expect(screen.getByText(strings.review.naturalPrompt)).toBeTruthy();
     expect(screen.queryByText("¿Cómo dirías esto en español?")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Comparar" }));
     expect(screen.getByText("prefiero que el contrato sea por seis meses")).toBeTruthy();
@@ -42,14 +43,14 @@ describe("DailySession", () => {
     const repository = { recordVocabEvidence: vi.fn(() => Promise.resolve()), recordMistake: vi.fn(() => Promise.resolve()), startSession: vi.fn(() => Promise.resolve()) };
     render(<DailySession record={makeRecord([], phraseItems)} snapshot={{ phraseItems }} repository={repository} gatewayClient={{}} onClose={vi.fn()} />);
 
-    await user.click(screen.getByRole("button", { name: "Pasar a Phrase Doctor" }));
+    await user.click(screen.getByRole("button", { name: strings.review.next }));
     expect(screen.getByText("Frase 1 de 2")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Volver" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Revisar" }));
     await user.click(screen.getByRole("button", { name: "Otra frase" }));
     expect(screen.getByText("Frase 2 de 2")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Revisar" }));
-    await user.click(screen.getByRole("button", { name: "Pasar a la conversación" }));
+    await user.click(screen.getByRole("button", { name: strings.phraseDoctor.nextToConversation }));
     expect(await screen.findByTestId("chatamigo-conversation")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "Salir" })).toHaveLength(1);
   });
@@ -70,16 +71,16 @@ describe("DailySession", () => {
     const phraseItems = [{ itemId: "phrase:one", awkward: "Tengo ganas verte.", natural: "Tengo ganas de verte.", diagnosis: "Falta la preposición.", register: "Conversacional" }];
     render(<DailySession record={makeRecord([], phraseItems)} snapshot={{ phraseItems }} repository={repository} gatewayClient={gatewayClient} onClose={vi.fn()} />);
 
-    await user.click(screen.getByRole("button", { name: "Pasar a Phrase Doctor" }));
+    await user.click(screen.getByRole("button", { name: strings.review.next }));
     await user.click(screen.getByRole("button", { name: "Revisar" }));
-    await user.click(screen.getByRole("button", { name: "Pasar a la conversación" }));
+    await user.click(screen.getByRole("button", { name: strings.phraseDoctor.nextToConversation }));
     for (let index = 1; index <= 5; index += 1) {
       await user.type(screen.getByTestId("chatamigo-learner-input"), `Mi respuesta ${index}`);
       await user.click(screen.getByRole("button", { name: "Enviar" }));
       if (index < 5) await waitFor(() => expect(screen.getByText(`Tu turno · ${index + 1} de 5`)).toBeTruthy());
     }
     expect(await screen.findByTestId("chatamigo-corrections")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Pasar al recuerdo" }));
+    await user.click(screen.getByRole("button", { name: strings.conversation.startRecall }));
     await user.type(screen.getByTestId("chatamigo-recall-input"), "Lo vuelvo a usar.");
     await user.click(screen.getByRole("button", { name: "Guardar y terminar" }));
     expect(await screen.findByTestId("chatamigo-session-summary")).toBeTruthy();
