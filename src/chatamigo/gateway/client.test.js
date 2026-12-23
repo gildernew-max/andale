@@ -9,6 +9,30 @@ const input = {
 };
 
 describe("ChatAmigo gateway client", () => {
+  it("checks gateway health with GET and reports recovery", async () => {
+    let calls = 0;
+    const client = createGatewayClient({ settings: { gatewayUrl: "http://gateway.test" }, fetchImpl: async (url, init) => {
+      calls += 1;
+      assert.equal(url, "http://gateway.test/health");
+      assert.equal(init.method, "GET");
+      if (calls === 1) throw new Error("offline");
+      return { ok: true, status: 200 };
+    } });
+    const failed = await client.health();
+    assert.equal(failed.reachable, false);
+    assert.equal(failed.configured, true);
+    const recovered = await client.health();
+    assert.equal(recovered.reachable, true);
+    assert.equal(calls, 2);
+  });
+
+  it("uses the short health timeout", async () => {
+    const client = createGatewayClient({ healthTimeoutMs: 5, fetchImpl: async () => new Promise(() => {}) });
+    const result = await client.health();
+    assert.equal(result.reachable, false);
+    assert.match(result.error, /timed out/);
+  });
+
   it("uses a deterministic scripted turn when the gateway rejects", async () => {
     const client = createGatewayClient({ fetchImpl: async () => { throw new Error("offline"); } });
     const result = await client.turn(input);

@@ -81,4 +81,28 @@ describe("Conversación", () => {
     expect(repository.recordVocabEvidence).toHaveBeenCalledWith(expect.objectContaining({ kind: "recognition", correct: true, context: "conversation-fallback" }));
     expect(repository.recordMistake).not.toHaveBeenCalled();
   });
+
+  it("shows Spanish rationale first, reveals English on tap, and renders legacy why", async () => {
+    const user = userEvent.setup();
+    const client = {
+      turn: vi.fn(async ({ turnNumber }) => ({ partnerText: `Respuesta del socio ${turnNumber}`, source: "gateway" })),
+      evaluate: vi.fn(async () => ({
+        source: "gateway",
+        corrections: [
+          { classification: "wrong", learnerForm: "hice una decisión", preferredForm: "tomé una decisión", register: "Neutral", whyEs: "En español se toman decisiones.", whyEn: "Spanish uses tomar with decisión." },
+          { classification: "less-natural", learnerForm: "obtener café", preferredForm: "pedir café", register: "Conversational", why: "Pedir is more idiomatic here." },
+        ],
+        recallPrompt: "Vuelve a usarla.",
+      })),
+    };
+    render(<Conversation gatewayClient={client} />);
+    await sendFive(user);
+    await waitFor(() => expect(screen.getByText("En español se toman decisiones.")).toBeTruthy());
+    expect(screen.getByText("Pedir is more idiomatic here.")).toBeTruthy();
+    const toggle = screen.getAllByRole("button", { name: "Ver en inglés" })[0];
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    await user.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("Spanish uses tomar with decisión.")).toBeTruthy();
+  });
 });

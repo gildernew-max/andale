@@ -1,5 +1,6 @@
 import { CONVERSATION_SCENES } from "../conversation/scenes.js";
 import { CHATAMIGO_PHRASE_DOCTOR } from "../content/phraseDoctor.js";
+import { CHATAMIGO_STRINGS as strings } from "../strings.js";
 
 const makeId = (prefix) => `${prefix}:${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`}`;
 
@@ -67,9 +68,9 @@ export async function createDailySession(repository, options = {}) {
   const snapshot = options.snapshot || await readDashboardSnapshot(repository, options.now || new Date());
   const scene = options.scene || snapshot.scene;
   const parts = [
-    { id: "review", label: "Repaso", durationMinutes: 4, itemCount: Math.max(1, Math.min(snapshot.dueReviewItems.length, 4)) },
-    { id: "phrase-doctor", label: "Phrase Doctor", durationMinutes: 4, itemCount: Math.min(snapshot.phraseItems.length, 3) },
-    { id: "conversation", label: "Conversación", durationMinutes: 4, itemCount: 1, sceneId: scene.id },
+    { id: "review", label: strings.dashboard.review, durationMinutes: 4, itemCount: Math.max(1, Math.min(snapshot.dueReviewItems.length, 4)) },
+    { id: "phrase-doctor", label: strings.dashboard.phraseDoctor, durationMinutes: 4, itemCount: Math.min(snapshot.phraseItems.length, 3) },
+    { id: "conversation", label: strings.dashboard.conversation, durationMinutes: 4, itemCount: 1, sceneId: scene.id },
   ];
   const record = {
     id: makeId("daily"),

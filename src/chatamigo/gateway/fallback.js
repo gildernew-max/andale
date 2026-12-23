@@ -16,6 +16,8 @@ export function scriptedEvaluation(input = {}) {
       kind: "useful-phrase",
       phrase: card.phrase,
       register: card.register,
+      whyEs: card.whyEs,
+      whyEn: card.whyEn,
       why: card.why,
     })),
     recallPrompt: `Vuelve a contar la situación de ${scene.place} usando una de las frases que quieres conservar.`,

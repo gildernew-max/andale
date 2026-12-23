@@ -15,8 +15,8 @@ export const CONVERSATION_SCENES = [
       "Va, entonces quedamos pendientes. Ojalá sí te funcione el lugar.",
     ],
     fallbackCards: [
-      { phrase: "me gustaría saber", register: "Polite conversational Mexican Spanish", why: "A natural, respectful way to ask for details." },
-      { phrase: "el depósito", register: "Conversational Mexican Spanish", why: "The usual short form once the rental context is clear." },
+      { phrase: "me gustaría saber", register: "Polite conversational Mexican Spanish", whyEs: "Una forma natural y respetuosa de pedir detalles.", whyEn: "A natural, respectful way to ask for details.", why: "A natural, respectful way to ask for details." },
+      { phrase: "el depósito", register: "Conversational Mexican Spanish", whyEs: "Es la forma breve y usual cuando ya está claro que hablan de la renta.", whyEn: "The usual short form once the rental context is clear.", why: "The usual short form once the rental context is clear." },
     ],
   },
   {
@@ -35,8 +35,8 @@ export const CONVERSATION_SCENES = [
       "Cuando hables con ellos, pregunta directamente por la flexibilidad y las expectativas.",
     ],
     fallbackCards: [
-      { phrase: "a lo mejor", register: "Everyday Mexican Spanish", why: "A natural way to soften a possibility or suggestion." },
-      { phrase: "tomar una decisión", register: "Neutral adult Spanish", why: "Spanish normally collocates tomar with decisión." },
+      { phrase: "a lo mejor", register: "Everyday Mexican Spanish", whyEs: "Una forma natural de suavizar una posibilidad o sugerencia.", whyEn: "A natural way to soften a possibility or suggestion.", why: "A natural way to soften a possibility or suggestion." },
+      { phrase: "tomar una decisión", register: "Neutral adult Spanish", whyEs: "En español, lo habitual es combinar «tomar» con «decisión».", whyEn: "Spanish normally collocates tomar with decisión.", why: "Spanish normally collocates tomar with decisión." },
     ],
   },
   {
@@ -55,8 +55,8 @@ export const CONVERSATION_SCENES = [
       "Te aviso en cuanto lo platique con ellos, ¿va?",
     ],
     fallbackCards: [
-      { phrase: "hacerla de problema", register: "Colloquial Mexican Spanish", why: "A colloquial way to say you are making an issue bigger than necessary." },
-      { phrase: "ponernos de acuerdo en un horario", register: "Natural conversational Spanish", why: "The longer phrase sounds more collaborative in a neighborly request." },
+      { phrase: "hacerla de problema", register: "Colloquial Mexican Spanish", whyEs: "Una forma coloquial de decir que no quieres hacer más grande el problema.", whyEn: "A colloquial way to say you are making an issue bigger than necessary.", why: "A colloquial way to say you are making an issue bigger than necessary." },
+      { phrase: "ponernos de acuerdo en un horario", register: "Natural conversational Spanish", whyEs: "La frase completa suena más colaborativa al hacer una petición entre vecinos.", whyEn: "The longer phrase sounds more collaborative in a neighborly request.", why: "The longer phrase sounds more collaborative in a neighborly request." },
     ],
   },
   {
@@ -75,8 +75,8 @@ export const CONVERSATION_SCENES = [
       "Gracias por tu paciencia. En un momento te llamamos.",
     ],
     fallbackCards: [
-      { phrase: "no se me ha quitado", register: "Natural everyday Mexican Spanish", why: "A very natural pronominal form for a symptom that persists." },
-      { phrase: "a la consulta", register: "Neutral Spanish", why: "The preposition a marks attendance at an appointment here." },
+      { phrase: "no se me ha quitado", register: "Natural everyday Mexican Spanish", whyEs: "Es una forma muy natural de hablar de un síntoma que continúa.", whyEn: "A very natural pronominal form for a symptom that persists.", why: "A very natural pronominal form for a symptom that persists." },
+      { phrase: "a la consulta", register: "Neutral Spanish", whyEs: "La preposición «a» marca que vas o asistes a una cita.", whyEn: "The preposition a marks attendance at an appointment here.", why: "The preposition a marks attendance at an appointment here." },
     ],
   },
   {
@@ -95,8 +95,8 @@ export const CONVERSATION_SCENES = [
       "Con eso ya quedaría completo. Que tengas buen día.",
     ],
     fallbackCards: [
-      { phrase: "conseguir un documento", register: "Everyday administrative Spanish", why: "Conseguir sounds more idiomatic for obtaining a document in this situation." },
-      { phrase: "nada más", register: "Common Mexican Spanish", why: "A natural Mexican way to mean just or simply." },
+      { phrase: "conseguir un documento", register: "Everyday administrative Spanish", whyEs: "«Conseguir» suena más idiomático para obtener un documento en esta situación.", whyEn: "Conseguir sounds more idiomatic for obtaining a document in this situation.", why: "Conseguir sounds more idiomatic for obtaining a document in this situation." },
+      { phrase: "nada más", register: "Common Mexican Spanish", whyEs: "Una forma mexicana y natural de decir «solo» o «simplemente».", whyEn: "A natural Mexican way to mean just or simply.", why: "A natural Mexican way to mean just or simply." },
     ],
   },
   {
@@ -115,8 +115,8 @@ export const CONVERSATION_SCENES = [
       "Nos da mucho gusto verlos. Ahora sí, queda confirmado.",
     ],
     fallbackCards: [
-      { phrase: "te late", register: "Informal Mexican Spanish", why: "A friendly Mexican expression meaning: does that work for you?" },
-      { phrase: "pasarlo al sábado", register: "Natural conversational Spanish", why: "A more idiomatic way to reschedule a plan." },
+      { phrase: "te late", register: "Informal Mexican Spanish", whyEs: "Una expresión mexicana y amistosa para preguntar si algo te parece bien.", whyEn: "A friendly Mexican expression meaning: does that work for you?", why: "A friendly Mexican expression meaning: does that work for you?" },
+      { phrase: "pasarlo al sábado", register: "Natural conversational Spanish", whyEs: "Una forma idiomática de cambiar un plan para otro día.", whyEn: "A more idiomatic way to reschedule a plan.", why: "A more idiomatic way to reschedule a plan." },
     ],
   },
 ];

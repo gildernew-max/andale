@@ -76,3 +76,7 @@ The gateway tests use Node's built-in `node:test` and mock Ollama's `fetch`; the
 ```sh
 node --test gateway/*.test.js
 ```
+
+## Evaluate response shape
+
+`POST /v1/evaluate` returns up to three correction cards. Each card now includes `whyEs` (the short Spanish explanation shown first) and `whyEn` (the short English gloss revealed on request), alongside `classification`, `learnerForm`, `preferredForm`, and `register`. Older responses containing only `why` remain accepted; the gateway treats that value as the English gloss and supplies a sensible display fallback.

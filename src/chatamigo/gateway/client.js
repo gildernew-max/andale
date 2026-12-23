@@ -3,6 +3,7 @@ import { scriptedEvaluation, scriptedTurn } from "./fallback.js";
 
 export const DEFAULT_GATEWAY_URL = "http://127.0.0.1:8787";
 export const DEFAULT_GATEWAY_TIMEOUT_MS = 12_000;
+export const DEFAULT_GATEWAY_HEALTH_TIMEOUT_MS = 3_000;
 export const SETTINGS_KEY = "chatamigo-settings";
 
 function readStoredSettings() {
@@ -20,6 +21,11 @@ export function getGatewaySettings(settings = {}) {
 export function gatewayUrlFromSettings(settings = {}) {
   const configured = getGatewaySettings(settings).gatewayUrl || globalThis.__CHATAMIGO_GATEWAY_URL;
   return String(configured || DEFAULT_GATEWAY_URL).replace(/\/$/, "");
+}
+
+export function gatewayConfiguredFromSettings(settings = {}) {
+  const merged = getGatewaySettings(settings);
+  return Boolean(merged.gatewayUrl || globalThis.__CHATAMIGO_GATEWAY_URL);
 }
 
 async function fetchWithTimeout(url, init, timeoutMs, fetchImpl) {
@@ -41,12 +47,14 @@ async function fetchWithTimeout(url, init, timeoutMs, fetchImpl) {
   } finally { clearTimeout(timer); }
 }
 
-export function createGatewayClient({ settings = {}, timeoutMs = DEFAULT_GATEWAY_TIMEOUT_MS, fetchImpl = globalThis.fetch } = {}) {
+export function createGatewayClient({ settings = {}, timeoutMs = DEFAULT_GATEWAY_TIMEOUT_MS, healthTimeoutMs = DEFAULT_GATEWAY_HEALTH_TIMEOUT_MS, fetchImpl } = {}) {
   const baseUrl = gatewayUrlFromSettings(settings);
+  const gatewayConfigured = gatewayConfiguredFromSettings(settings);
+  const getFetch = () => fetchImpl || globalThis.fetch;
   async function request(path, payload, validate, fallback) {
     try {
-      if (typeof fetchImpl !== "function") throw new Error("fetch is unavailable");
-      const response = await fetchWithTimeout(`${baseUrl}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) }, timeoutMs, fetchImpl);
+      if (typeof getFetch() !== "function") throw new Error("fetch is unavailable");
+      const response = await fetchWithTimeout(`${baseUrl}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) }, timeoutMs, getFetch());
       const body = await response.json();
       return { ...validate(body), source: body.source || "gateway", fallback: false };
     } catch (error) {
@@ -55,7 +63,18 @@ export function createGatewayClient({ settings = {}, timeoutMs = DEFAULT_GATEWAY
   }
   return {
     gatewayUrl: baseUrl,
+    gatewayConfigured,
     timeoutMs,
+    healthTimeoutMs,
+    async health() {
+      try {
+        if (typeof getFetch() !== "function") throw new Error("fetch is unavailable");
+        await fetchWithTimeout(`${baseUrl}/health`, { method: "GET" }, healthTimeoutMs, getFetch());
+        return { reachable: true, configured: gatewayConfigured };
+      } catch (error) {
+        return { reachable: false, configured: gatewayConfigured, error: error?.message || "Gateway unavailable" };
+      }
+    },
     turn(payload) { return request("/v1/turn", payload, validateGatewayTurnResponse, scriptedTurn); },
     evaluate(payload) { return request("/v1/evaluate", payload, validateGatewayEvaluationResponse, scriptedEvaluation); },
   };

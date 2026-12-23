@@ -47,11 +47,21 @@ export function validateEvaluationResponse(payload) {
   payload.corrections.forEach((card, index) => {
     if (!isObject(card)) throw new Error(`Correction ${index + 1} is not an object`);
     if (!CARD_CLASSIFICATIONS.includes(card.classification)) throw new Error(`Correction ${index + 1} has an invalid classification`);
-    for (const key of ["learnerForm", "preferredForm", "register", "why"]) {
+    for (const key of ["learnerForm", "preferredForm", "register"]) {
       if (typeof card[key] !== "string" || !card[key].trim()) throw new Error(`Correction ${index + 1} needs ${key}`);
     }
+    if (![card.whyEs, card.whyEn, card.why].some((value) => typeof value === "string" && value.trim())) {
+      throw new Error(`Correction ${index + 1} needs whyEs, whyEn, or legacy why`);
+    }
   });
-  return payload;
+  return { ...payload, corrections: payload.corrections.map(normalizeCorrectionCard) };
+}
+
+export function normalizeCorrectionCard(card = {}) {
+  const legacyEnglish = typeof card.why === "string" ? card.why.trim() : "";
+  const whyEn = String(card.whyEn || legacyEnglish || card.whyEs || "").trim();
+  const whyEs = String(card.whyEs || card.whyEn || legacyEnglish || "").trim();
+  return { ...card, whyEs, whyEn, ...(legacyEnglish ? { why: legacyEnglish } : {}) };
 }
 
 function plainForm(value) {
@@ -99,7 +109,7 @@ function looksEnglish(value) {
 }
 
 export function postProcessEvaluation(payload = {}) {
-  const cards = Array.isArray(payload.corrections) ? payload.corrections : [];
+  const cards = Array.isArray(payload.corrections) ? payload.corrections.map(normalizeCorrectionCard) : [];
   const processed = cards.filter((card) => !isPresentFutureOvercorrection(card));
   const substantial = processed.filter((card) => !isAccentCasePunctuationOnly(card));
   const ordered = substantial.length ? substantial : processed;

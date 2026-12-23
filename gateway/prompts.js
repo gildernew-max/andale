@@ -51,9 +51,9 @@ Return at most three high-value correction cards, ordered by usefulness. Classif
 - "wrong": the learner form is incorrect or misleading;
 - "less-natural": understandable or grammatical, but another form is more idiomatic here;
 - "good-regional": a good Mexican/Bajío phrase worth keeping, not an error.
-Every card must include learnerForm, preferredForm, register, and why. The why field must be short English.
+Every card must include learnerForm, preferredForm, register, whyEs, and whyEn. whyEs is a short Spanish explanation shown first; whyEn is a short English gloss shown only when the learner asks for it.
 recallPrompt must be one short Spanish question or instruction asking the learner to reuse a corrected form, for example "¿Cómo le dirías a la dueña que llegas el viernes?" Never write recallPrompt in English or as metadata.
-Return only valid JSON matching {"corrections":[{"classification":"wrong|less-natural|good-regional","learnerForm":"string","preferredForm":"string","register":"string","why":"short English"}],"recallPrompt":"one short Spanish retrieval prompt"}.
+Return only valid JSON matching {"corrections":[{"classification":"wrong|less-natural|good-regional","learnerForm":"string","preferredForm":"string","register":"string","whyEs":"explicación breve en español","whyEn":"short English gloss"}],"recallPrompt":"one short Spanish retrieval prompt"}.
 Never provide a transcript critique, never invent a correction unsupported by the learner turns, and never return more than three cards.`;
 }
 

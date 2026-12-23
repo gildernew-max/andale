@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { defaultGatewayClient } from "../gateway/client.js";
+import OfflineBanner from "../offline/OfflineBanner.jsx";
+import { CHATAMIGO_STRINGS as strings } from "../strings.js";
+import { useGatewayHealth } from "../gateway/useGatewayHealth.js";
 import { getScene } from "./scenes.js";
 
 const makeId = (prefix) => `${prefix}:${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`}`;
@@ -18,6 +21,20 @@ function learningPacket(packet = {}) {
 
 function cardItemId(scene, card, index) {
   return `conversation:${scene.id}:${card.id || card.preferredForm || card.phrase || index}`;
+}
+
+function WhyToggle({ card, label }) {
+  const [showEnglish, setShowEnglish] = useState(false);
+  const whyEs = card.whyEs || card.whyEn || card.why || "";
+  const whyEn = card.whyEn || card.whyEs || card.why || "";
+  return (
+    <div className="chatamigo-meta chatamigo-why">
+      <strong>{label}</strong> {showEnglish ? whyEn : whyEs}
+      <button type="button" className="chatamigo-why-toggle" aria-expanded={showEnglish} onClick={() => setShowEnglish((current) => !current)}>
+        {showEnglish ? strings.conversation.showSpanish : strings.conversation.showEnglish}
+      </button>
+    </div>
+  );
 }
 
 function SpeechButton({ inputRef, onTranscript, disabled }) {
@@ -47,13 +64,13 @@ function SpeechButton({ inputRef, onTranscript, disabled }) {
       type="button"
       className="chatamigo-mic"
       data-testid="chatamigo-mic"
-      aria-label={available ? "Dictar en español" : "Abrir el teclado para dictar"}
-      title={available ? "Dictar en español" : "Usa el dictado del teclado del iPhone"}
+      aria-label={available ? strings.conversation.dictateAvailable : strings.conversation.dictateKeyboard}
+      title={available ? strings.conversation.dictateTitleAvailable : strings.conversation.dictateTitleKeyboard}
       onClick={start}
       disabled={disabled}
     >
       <span aria-hidden="true">●</span>
-      <span className="chatamigo-mic-label">{available ? "Micrófono" : "Dictado del teclado"}</span>
+      <span className="chatamigo-mic-label">{available ? strings.conversation.microphone : strings.conversation.keyboardDictation}</span>
     </button>
   );
 }
@@ -70,8 +87,9 @@ export default function Conversation({ repository, gatewayClient = defaultGatewa
   const [evaluating, setEvaluating] = useState(false);
   const [evaluation, setEvaluation] = useState(null);
   const [recall, setRecall] = useState("");
-  const [offline, setOffline] = useState(false);
+  const [fallbackNotice, setFallbackNotice] = useState(false);
   const [micHint, setMicHint] = useState(false);
+  const health = useGatewayHealth(gatewayClient);
 
   useEffect(() => {
     if (!repository?.startSession) return undefined;
@@ -93,7 +111,7 @@ export default function Conversation({ repository, gatewayClient = defaultGatewa
           preferredForm: card.preferredForm,
           category: card.classification,
           register: card.register,
-          explanation: card.why,
+          explanation: card.whyEs || card.whyEn || card.why,
           example: card.learnerForm,
         });
       }
@@ -122,20 +140,20 @@ export default function Conversation({ repository, gatewayClient = defaultGatewa
       });
       const afterPartner = [...nextMessages, { speaker: "partner", text: partner.partnerText, turnNumber }];
       setMessages(afterPartner);
-      if (partner.fallback || partner.source === "scripted-local") setOffline(true);
+      if (partner.fallback || partner.source === "scripted-local") setFallbackNotice(true);
       if (turnNumber === 5) {
         setEvaluating(true);
         const result = await gatewayClient.evaluate({ scene, turns: nextLearnerTurns, brainPacket: learningPacket(brainPacket) });
         const cappedResult = { ...result, fallback: result.fallback || result.source === "scripted-local", corrections: (result.corrections || []).slice(0, 3) };
         setEvaluation(cappedResult);
-        if (cappedResult.fallback || cappedResult.source === "scripted-local") setOffline(true);
+        if (cappedResult.fallback || cappedResult.source === "scripted-local") setFallbackNotice(true);
         await commitBrain(cappedResult.corrections, nextLearnerTurns, cappedResult.fallback || cappedResult.source === "scripted-local");
         setPhase("review");
         setEvaluating(false);
       }
     } catch {
       // The client contract normally converts failures to scripted responses. Keep the exchange usable if a custom client does not.
-      setOffline(true);
+      setFallbackNotice(true);
       if (turnNumber === 5) {
         const result = await gatewayClient.evaluate({ scene, turns: nextLearnerTurns, brainPacket: learningPacket(brainPacket) });
         const cappedResult = { ...result, fallback: result.fallback || result.source === "scripted-local", corrections: (result.corrections || []).slice(0, 3) };
@@ -157,24 +175,24 @@ export default function Conversation({ repository, gatewayClient = defaultGatewa
     <section className="chatamigo-card chatamigo-conversation" data-testid="chatamigo-conversation">
       <div className="chatamigo-conversation-header">
         <div>
-          <div className="chatamigo-eyebrow">Conversación · {scene.place}</div>
-          <h1 className="chatamigo-conversation-title">Habla primero. Revisamos después.</h1>
+          <div className="chatamigo-eyebrow">{strings.conversation.eyebrow(scene.place)}</div>
+      <h1 className="chatamigo-conversation-title">{strings.conversation.title}</h1>
         </div>
-        {onClose && !embedded && <button type="button" className="chatamigo-back" onClick={onClose}>Salir</button>}
+        {onClose && !embedded && <button type="button" className="chatamigo-back" onClick={onClose}>{strings.common.exit}</button>}
       </div>
       <p className="chatamigo-scene" data-testid="chatamigo-scene">{scene.scene}</p>
-      {offline && <div className="chatamigo-offline" data-testid="chatamigo-offline">Modo local: intercambio guionizado. Tu sesión se guarda en este dispositivo.</div>}
+      <OfflineBanner health={health} fallback={fallbackNotice} />
       {evaluating && (
         <div className="chatamigo-progress" data-testid="chatamigo-evaluation-progress" role="status" aria-live="polite">
           <span className="chatamigo-progress-dot" aria-hidden="true" />
-          <span>Revisando tu conversación… esto tarda alrededor de un minuto.</span>
+          <span>{strings.conversation.evaluationProgress}</span>
         </div>
       )}
 
       <div className="chatamigo-transcript" aria-live="polite">
         {messages.map((message, index) => (
           <div className={`chatamigo-message chatamigo-message--${message.speaker}`} key={`${message.speaker}-${index}`}>
-            <div className="chatamigo-message-label">{message.speaker === "partner" ? scene.partnerRole : "Tú"}</div>
+            <div className="chatamigo-message-label">{message.speaker === "partner" ? scene.partnerRole : strings.conversation.learnerLabel}</div>
             <div>{message.text}</div>
           </div>
         ))}
@@ -183,7 +201,7 @@ export default function Conversation({ repository, gatewayClient = defaultGatewa
       {phase === "exchange" && (
         <>
           <form className="chatamigo-composer" onSubmit={sendTurn}>
-            <label className="chatamigo-phrase-label" htmlFor="chatamigo-learner-input">Tu turno · {learnerTurns.length + 1} de 5</label>
+            <label className="chatamigo-phrase-label" htmlFor="chatamigo-learner-input">{strings.conversation.turnLabel(learnerTurns.length + 1)}</label>
             <textarea
               id="chatamigo-learner-input"
               ref={inputRef}
@@ -192,52 +210,52 @@ export default function Conversation({ repository, gatewayClient = defaultGatewa
               rows="3"
               value={input}
               onChange={(event) => setInput(event.target.value)}
-              placeholder="Escribe lo que dirías…"
+              placeholder={strings.conversation.inputPlaceholder}
               disabled={busy}
               autoCapitalize="sentences"
               spellCheck="false"
             />
             <div className="chatamigo-composer-actions">
               <SpeechButton inputRef={inputRef} onTranscript={(text) => { setInput((current) => `${current}${current ? " " : ""}${text}`); }} disabled={busy} />
-              <button type="submit" className="chatamigo-primary" data-testid="chatamigo-send" disabled={!input.trim() || busy}>{busy ? "Escuchando…" : "Enviar"}</button>
+              <button type="submit" className="chatamigo-primary" data-testid="chatamigo-send" disabled={!input.trim() || busy}>{busy ? strings.conversation.listening : strings.conversation.send}</button>
             </div>
           </form>
-          <button type="button" className="chatamigo-help" data-testid="chatamigo-help" onClick={() => { setInput((current) => current || scene.help); setMicHint(false); }}>Ayúdame a decirlo</button>
-          {micHint && <p className="chatamigo-muted">Puedes editar el texto antes de enviarlo. Si el micrófono del navegador no está disponible, usa el dictado del teclado.</p>}
-          <button type="button" className="chatamigo-keyboard-note" onClick={() => { setMicHint(true); inputRef.current?.focus(); }}>Texto y dictado quedan bajo tu control.</button>
+          <button type="button" className="chatamigo-help" data-testid="chatamigo-help" onClick={() => { setInput((current) => current || scene.help); setMicHint(false); }}>{strings.conversation.help}</button>
+          {micHint && <p className="chatamigo-muted">{strings.conversation.micHint}</p>}
+          <button type="button" className="chatamigo-keyboard-note" onClick={() => { setMicHint(true); inputRef.current?.focus(); }}>{strings.conversation.keyboardNote}</button>
         </>
       )}
 
       {phase === "review" && evaluation && (
         <div className="chatamigo-after" data-testid="chatamigo-corrections">
-          <div className="chatamigo-eyebrow">Después de la conversación</div>
-          <h2 className="chatamigo-section-title">{evaluation.fallback ? "Frases útiles para esta escena" : "Tres cosas como máximo para llevarte."}</h2>
+          <div className="chatamigo-eyebrow">{strings.conversation.after}</div>
+          <h2 className="chatamigo-section-title">{evaluation.fallback ? strings.conversation.fallbackTitle : strings.conversation.correctionTitle}</h2>
           <div className="chatamigo-correction-list">
             {evaluation.corrections.slice(0, 3).map((card, index) => (
               evaluation.fallback ? <article className="chatamigo-correction-card chatamigo-correction-card--useful" data-testid="chatamigo-useful-phrase-card" key={card.id || `${card.phrase || card.preferredForm || index}-${index}`}>
-                <div className="chatamigo-correction-class">Frase útil</div>
-                <div className="chatamigo-correction-arrow">{card.phrase || card.preferredForm || card.learnerForm || "Frase útil"}</div>
-                <div className="chatamigo-meta"><strong>Registro:</strong> {card.register}</div>
-                <div className="chatamigo-meta"><strong>Cuándo usarla:</strong> {card.why}</div>
+                <div className="chatamigo-correction-class">{strings.common.usefulPhrase}</div>
+                <div className="chatamigo-correction-arrow">{card.phrase || card.preferredForm || card.learnerForm || strings.conversation.usefulFallback}</div>
+                <div className="chatamigo-meta"><strong>{strings.common.register}</strong> {card.register}</div>
+                <WhyToggle card={card} label={strings.conversation.whenToUse} />
               </article> : <article className={`chatamigo-correction-card chatamigo-correction-card--${card.classification}`} data-testid="chatamigo-correction-card" key={card.id || `${card.preferredForm}-${index}`}>
-                <div className="chatamigo-correction-class">{card.classification === "wrong" ? "Necesita ajuste" : card.classification === "less-natural" ? "Correcta, menos natural" : "Buena frase regional"}</div>
+                <div className="chatamigo-correction-class">{card.classification === "wrong" ? strings.conversation.needsAdjustment : card.classification === "less-natural" ? strings.conversation.lessNatural : strings.conversation.goodRegional}</div>
                 <div className="chatamigo-correction-learner">{card.learnerForm}</div>
                 <div className="chatamigo-correction-arrow">→ {card.preferredForm}</div>
-                <div className="chatamigo-meta"><strong>Registro:</strong> {card.register}</div>
-                <div className="chatamigo-meta"><strong>Por qué:</strong> {card.why}</div>
+                <div className="chatamigo-meta"><strong>{strings.common.register}</strong> {card.register}</div>
+                <WhyToggle card={card} label={strings.common.why} />
               </article>
             ))}
           </div>
-          <button type="button" className="chatamigo-primary" data-testid="chatamigo-start-recall" onClick={() => setPhase("recall")}>Pasar al recuerdo</button>
+          <button type="button" className="chatamigo-primary" data-testid="chatamigo-start-recall" onClick={() => setPhase("recall")}>{strings.conversation.startRecall}</button>
         </div>
       )}
 
       {phase === "recall" && evaluation && (
         <div className="chatamigo-after" data-testid="chatamigo-recall">
-          <div className="chatamigo-eyebrow">Un último intento</div>
+          <div className="chatamigo-eyebrow">{strings.conversation.finalAttempt}</div>
           <h2 className="chatamigo-section-title">{evaluation.recallPrompt}</h2>
-          <textarea className="chatamigo-input chatamigo-textarea" data-testid="chatamigo-recall-input" rows="4" value={recall} onChange={(event) => setRecall(event.target.value)} placeholder="Escribe una respuesta breve…" />
-          <button type="button" className="chatamigo-primary" data-testid="chatamigo-finish" onClick={finishRecall}>Guardar y terminar</button>
+          <textarea className="chatamigo-input chatamigo-textarea" data-testid="chatamigo-recall-input" rows="4" value={recall} onChange={(event) => setRecall(event.target.value)} placeholder={strings.conversation.recallPlaceholder} />
+          <button type="button" className="chatamigo-primary" data-testid="chatamigo-finish" onClick={finishRecall}>{strings.conversation.finish}</button>
         </div>
       )}
     </section>
