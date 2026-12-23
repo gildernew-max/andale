@@ -2,7 +2,7 @@
 
 import http from "node:http";
 import { evaluateSystemPrompt, evaluateUserPrompt, turnSystemPrompt, turnUserPrompt } from "./prompts.js";
-import { parseJsonContent, postProcessEvaluation, validateEvaluationResponse, validateEvaluateRequest, validateGatewayEvaluationResponse, validateGatewayTurnResponse, validateTurnRequest, validateTurnResponse } from "./protocol.js";
+import { evaluationNeedsCorrectionRetry, parseJsonContent, postProcessEvaluation, validateEvaluationResponse, validateEvaluateRequest, validateGatewayEvaluationResponse, validateGatewayTurnResponse, validateTurnRequest, validateTurnResponse } from "./protocol.js";
 
 export const DEFAULT_PORT = 8787;
 export const DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434";
@@ -61,6 +61,8 @@ async function readJson(request, maxBytes = 200_000) {
 function modelMessage(result) {
   return result?.message?.content ?? result?.response ?? result;
 }
+
+const EVALUATION_CORRECTION_NOTE = "Your previous answer was invalid: every card needs whyEs and whyEn, and at most three cards. Return corrected JSON only.";
 
 export async function callOllama({ ollamaUrl, model, messages, timeoutMs, fetchImpl = globalThis.fetch, think = undefined }) {
   if (typeof fetchImpl !== "function") throw new Error("Fetch is unavailable in this Node runtime");
@@ -140,13 +142,23 @@ export function createGatewayServer(options = {}) {
         return sendJson(response, 200, { ...responseBody, turnNumber: input.turnNumber, source: "gateway" }, origin, allowed);
       }
       const input = validateEvaluateRequest(body);
-      const responseBody = await callWithOneRetry({
-        call: () => ollama({
-          model: config.evaluateModel,
-          messages: [{ role: "system", content: evaluateSystemPrompt() }, { role: "user", content: evaluateUserPrompt(input) }],
-        }),
-        validate: (value) => postProcessEvaluation(validateEvaluationResponse(value)),
+      const baseMessages = [{ role: "system", content: evaluateSystemPrompt() }, { role: "user", content: evaluateUserPrompt(input) }];
+      const requestEvaluation = async (messages) => {
+        const value = await ollama({ model: config.evaluateModel, messages });
+        return { raw: value, normalized: validateEvaluationResponse(value) };
+      };
+      let evaluation = await callWithOneRetry({
+        call: () => ollama({ model: config.evaluateModel, messages: baseMessages }),
+        validate: (value) => ({ raw: value, normalized: validateEvaluationResponse(value) }),
       });
+      if (evaluationNeedsCorrectionRetry(evaluation.raw)) {
+        try {
+          evaluation = await requestEvaluation([{ ...baseMessages[0] }, { ...baseMessages[1], content: `${baseMessages[1].content}\n\n${EVALUATION_CORRECTION_NOTE}` }]);
+        } catch {
+          // Keep the original response so the existing fill/trim fallback remains available.
+        }
+      }
+      const responseBody = postProcessEvaluation(evaluation.normalized);
       return sendJson(response, 200, { ...responseBody, source: "gateway" }, origin, allowed);
     } catch (error) {
       const status = error?.statusCode || (error?.code === "OLLAMA_TIMEOUT" ? 504 : 502);

@@ -68,7 +68,7 @@ const strings = {
     eyebrow: "Taller de frases",
     title: "Que suene natural.",
     progress: (current, total) => `Frase ${current} de ${total}`,
-    rigid: "Versión de libro",
+    rigid: "Suena a traducción",
     yourVersion: "Tu versión",
     placeholder: "¿Cómo lo dirías tú?",
     needsAdjustment: "Necesita ajuste",

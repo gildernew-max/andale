@@ -80,3 +80,80 @@ async function requestToPort(port, path, body) {
   const response = await fetch(`http://127.0.0.1:${port}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   return { status: response.status, body: await response.json() };
 }
+
+function evaluateRequestBody() {
+  return { scene: { id: "x", description: "x" }, turns: Array.from({ length: 5 }, (_, index) => ({ text: `Turno ${index + 1}` })) };
+}
+
+function evaluationCard(index, fields = {}) {
+  return { classification: "less-natural", learnerForm: `forma ${index}`, preferredForm: `forma preferida ${index}`, register: "Neutro", ...fields };
+}
+
+async function startTestGateway(fetchImpl) {
+  const testGateway = createGatewayServer({ port: 0, host: "127.0.0.1", origins: [], fetchImpl, timeoutMs: 100 });
+  await new Promise((resolve) => testGateway.server.listen(0, "127.0.0.1", resolve));
+  return testGateway;
+}
+
+describe("evaluation corrective retry", () => {
+  it("retries and succeeds when whyEs and whyEn are missing", async () => {
+    let attempts = 0;
+    const requestBodies = [];
+    const testGateway = await startTestGateway(async (_url, init) => {
+      attempts += 1;
+      requestBodies.push(JSON.parse(init.body));
+      const card = evaluationCard(1, attempts === 1 ? {} : { whyEs: "Usa esta forma.", whyEn: "Use this form." });
+      return { ok: true, status: 200, json: async () => ({ message: { content: JSON.stringify({ corrections: [card], recallPrompt: "Vuelve a usar la forma." }) } }) };
+    });
+    const result = await requestToPort(testGateway.server.address().port, "/v1/evaluate", evaluateRequestBody());
+    await new Promise((resolve) => testGateway.server.close(resolve));
+    assert.equal(result.status, 200);
+    assert.equal(attempts, 2);
+    assert.match(requestBodies[1].messages[1].content, /Your previous answer was invalid/);
+    assert.equal(result.body.corrections[0].whyEn, "Use this form.");
+  });
+
+  it("retries and succeeds when more than three cards are returned", async () => {
+    let attempts = 0;
+    const testGateway = await startTestGateway(async () => {
+      attempts += 1;
+      const corrections = attempts === 1
+        ? [1, 2, 3, 4].map((index) => evaluationCard(index, { whyEs: "Usa esta forma.", whyEn: "Use this form." }))
+        : [evaluationCard(1, { whyEs: "Usa la forma preferida.", whyEn: "Use the preferred form." })];
+      return { ok: true, status: 200, json: async () => ({ message: { content: JSON.stringify({ corrections, recallPrompt: "Vuelve a usar la forma." }) } }) };
+    });
+    const result = await requestToPort(testGateway.server.address().port, "/v1/evaluate", evaluateRequestBody());
+    await new Promise((resolve) => testGateway.server.close(resolve));
+    assert.equal(result.status, 200);
+    assert.equal(attempts, 2);
+    assert.equal(result.body.corrections.length, 1);
+    assert.equal(result.body.corrections[0].whyEn, "Use the preferred form.");
+  });
+
+  it("uses fill and trim fallback when the corrective retry is invalid too", async () => {
+    let attempts = 0;
+    const testGateway = await startTestGateway(async () => {
+      attempts += 1;
+      const corrections = [1, 2, 3, 4].map((index) => evaluationCard(index));
+      return { ok: true, status: 200, json: async () => ({ message: { content: JSON.stringify({ corrections }) } }) };
+    });
+    const result = await requestToPort(testGateway.server.address().port, "/v1/evaluate", evaluateRequestBody());
+    await new Promise((resolve) => testGateway.server.close(resolve));
+    assert.equal(result.status, 200);
+    assert.equal(attempts, 2);
+    assert.equal(result.body.corrections.length, 3);
+    assert.ok(result.body.corrections.every((card) => card.whyEs && card.whyEn));
+  });
+
+  it("does not retry a valid evaluation response", async () => {
+    let attempts = 0;
+    const testGateway = await startTestGateway(async () => {
+      attempts += 1;
+      return { ok: true, status: 200, json: async () => ({ message: { content: JSON.stringify({ corrections: [evaluationCard(1, { whyEs: "Usa esta forma.", whyEn: "Use this form." })], recallPrompt: "Vuelve a usar la forma." }) } }) };
+    });
+    const result = await requestToPort(testGateway.server.address().port, "/v1/evaluate", evaluateRequestBody());
+    await new Promise((resolve) => testGateway.server.close(resolve));
+    assert.equal(result.status, 200);
+    assert.equal(attempts, 1);
+  });
+});

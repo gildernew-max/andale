@@ -6,6 +6,7 @@ import { useGatewayHealth } from "../gateway/useGatewayHealth.js";
 export default function Dashboard({ profile, snapshot, repository, onStart, onDoctor, onConversation, onAssessment, onExport, onImport, gatewayClient = defaultGatewayClient }) {
   const estimate = profile?.assessmentEstimate || profile?.levelRange || "B1–B2";
   const health = useGatewayHealth(gatewayClient);
+  const recurringSummaryItems = snapshot?.recurringMistakes?.map((mistake) => mistake.preferredForm || mistake.category || mistake.itemId || "esta forma") || [];
   return (
     <>
       <OfflineBanner health={health} />
@@ -32,7 +33,7 @@ export default function Dashboard({ profile, snapshot, repository, onStart, onDo
           <div className="chatamigo-signal"><span className="chatamigo-signal-label">{strings.dashboard.recurringLabel}</span><span className="chatamigo-signal-value" data-testid="chatamigo-mistake-summary">{snapshot?.recurringMistakes?.[0]?.category || strings.dashboard.observing}</span></div>
           <div className="chatamigo-signal"><span className="chatamigo-signal-label">{strings.dashboard.profileEstimate}</span><span className="chatamigo-signal-value" data-testid="chatamigo-profile-estimate">{estimate}</span></div>
         </div>
-        {snapshot?.recurringMistakes?.length ? <p className="chatamigo-muted">{strings.dashboard.recurringSummary(snapshot.recurringMistakes.map((mistake) => mistake.learnerForm))}</p> : <p className="chatamigo-muted">{strings.dashboard.noRecurringSummary}</p>}
+        {snapshot?.recurringMistakes?.length ? <p className="chatamigo-muted">{strings.dashboard.recurringSummary(recurringSummaryItems)}</p> : <p className="chatamigo-muted">{strings.dashboard.noRecurringSummary}</p>}
       </section>
       <section className="chatamigo-card chatamigo-entry-card" aria-labelledby="chatamigo-practice-title">
         <h2 id="chatamigo-practice-title" className="chatamigo-section-title">{strings.dashboard.directPracticeTitle}</h2>

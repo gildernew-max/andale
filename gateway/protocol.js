@@ -19,6 +19,7 @@ const REGISTER_MAPPING = new Map([
 ]);
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+const hasText = (value) => typeof value === "string" && Boolean(value.trim());
 
 export function parseJsonContent(content) {
   if (isObject(content)) return content;
@@ -73,6 +74,12 @@ export function validateEvaluationResponse(payload) {
     corrections: corrections.map(normalizeCorrectionCard),
     recallPrompt: typeof payload.recallPrompt === "string" ? payload.recallPrompt.trim() : "",
   };
+}
+
+export function evaluationNeedsCorrectionRetry(payload = {}) {
+  if (!isObject(payload)) return false;
+  const corrections = Array.isArray(payload.corrections) ? payload.corrections : [];
+  return corrections.length > EVALUATION_MAX_CARDS || corrections.some((card) => isObject(card) && !hasText(card.whyEs) && !hasText(card.whyEn) && !hasText(card.why));
 }
 
 function trimAtBoundary(value, max) {
