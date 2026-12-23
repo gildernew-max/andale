@@ -49,6 +49,21 @@ describe("ChatAmigo gateway client", () => {
     assert.match(result.offlineReason, /timed out/);
   });
 
+  it("uses 12 seconds for turns and 90 seconds for evaluation by default", () => {
+    const client = createGatewayClient();
+    assert.equal(client.timeoutMs, 12_000);
+    assert.equal(client.evaluateTimeoutMs, 90_000);
+  });
+
+  it("allows the evaluation timeout to be overridden without changing turn timeout", async () => {
+    const client = createGatewayClient({ timeoutMs: 12_000, evaluateTimeoutMs: 5, fetchImpl: async () => new Promise(() => {}) });
+    const result = await client.evaluate({ scene: input.scene, turns: [] });
+    assert.equal(client.timeoutMs, 12_000);
+    assert.equal(client.evaluateTimeoutMs, 5);
+    assert.equal(result.fallback, true);
+    assert.match(result.offlineReason, /timed out/);
+  });
+
   it("rejects malformed gateway JSON and uses scripted evaluation", async () => {
     const client = createGatewayClient({ fetchImpl: async () => ({ ok: true, json: async () => ({ corrections: [{ classification: "unknown" }], recallPrompt: "" }) }) });
     const result = await client.evaluate({ scene: input.scene, turns: Array.from({ length: 5 }, () => ({ text: "x" })) });

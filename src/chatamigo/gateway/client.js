@@ -3,6 +3,7 @@ import { scriptedEvaluation, scriptedTurn } from "./fallback.js";
 
 export const DEFAULT_GATEWAY_URL = "http://127.0.0.1:8787";
 export const DEFAULT_GATEWAY_TIMEOUT_MS = 12_000;
+export const DEFAULT_GATEWAY_EVALUATE_TIMEOUT_MS = 90_000;
 export const DEFAULT_GATEWAY_HEALTH_TIMEOUT_MS = 3_000;
 export const SETTINGS_KEY = "chatamigo-settings";
 
@@ -47,14 +48,14 @@ async function fetchWithTimeout(url, init, timeoutMs, fetchImpl) {
   } finally { clearTimeout(timer); }
 }
 
-export function createGatewayClient({ settings = {}, timeoutMs = DEFAULT_GATEWAY_TIMEOUT_MS, healthTimeoutMs = DEFAULT_GATEWAY_HEALTH_TIMEOUT_MS, fetchImpl } = {}) {
+export function createGatewayClient({ settings = {}, timeoutMs = DEFAULT_GATEWAY_TIMEOUT_MS, evaluateTimeoutMs = DEFAULT_GATEWAY_EVALUATE_TIMEOUT_MS, healthTimeoutMs = DEFAULT_GATEWAY_HEALTH_TIMEOUT_MS, fetchImpl } = {}) {
   const baseUrl = gatewayUrlFromSettings(settings);
   const gatewayConfigured = gatewayConfiguredFromSettings(settings);
   const getFetch = () => fetchImpl || globalThis.fetch;
-  async function request(path, payload, validate, fallback) {
+  async function request(path, payload, validate, fallback, requestTimeoutMs = timeoutMs) {
     try {
       if (typeof getFetch() !== "function") throw new Error("fetch is unavailable");
-      const response = await fetchWithTimeout(`${baseUrl}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) }, timeoutMs, getFetch());
+      const response = await fetchWithTimeout(`${baseUrl}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) }, requestTimeoutMs, getFetch());
       const body = await response.json();
       return { ...validate(body), source: body.source || "gateway", fallback: false };
     } catch (error) {
@@ -65,6 +66,7 @@ export function createGatewayClient({ settings = {}, timeoutMs = DEFAULT_GATEWAY
     gatewayUrl: baseUrl,
     gatewayConfigured,
     timeoutMs,
+    evaluateTimeoutMs,
     healthTimeoutMs,
     async health() {
       try {
@@ -76,7 +78,7 @@ export function createGatewayClient({ settings = {}, timeoutMs = DEFAULT_GATEWAY
       }
     },
     turn(payload) { return request("/v1/turn", payload, validateGatewayTurnResponse, scriptedTurn); },
-    evaluate(payload) { return request("/v1/evaluate", payload, validateGatewayEvaluationResponse, scriptedEvaluation); },
+    evaluate(payload) { return request("/v1/evaluate", payload, validateGatewayEvaluationResponse, scriptedEvaluation, evaluateTimeoutMs); },
   };
 }
 

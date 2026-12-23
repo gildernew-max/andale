@@ -155,6 +155,7 @@ export default function Conversation({ repository, gatewayClient = defaultGatewa
       // The client contract normally converts failures to scripted responses. Keep the exchange usable if a custom client does not.
       setFallbackNotice(true);
       if (turnNumber === 5) {
+        setEvaluating(true);
         const result = await gatewayClient.evaluate({ scene, turns: nextLearnerTurns, brainPacket: learningPacket(brainPacket) });
         const cappedResult = { ...result, fallback: result.fallback || result.source === "scripted-local", corrections: (result.corrections || []).slice(0, 3) };
         setEvaluation(cappedResult);
